@@ -13,6 +13,10 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Added
+
+- stats: `wilson_interval(hits, total, confidence)` takes a declared two-sided level through `WilsonConfidence::new(level)`, which refuses a level outside (0, 1) or one whose normal quantile is not finite and positive. Levels other than 95% take the quantile from the frozen `norm_ppf`. `wilson_interval_95` is unchanged: its v0.29.1 bits are pinned in `tests/wilson_confidence_boundaries.rs`, and `WilsonConfidence::new(0.95)` returns `WilsonConfidence::NINETY_FIVE`, which carries the same exact quantile, so both spellings of a 95% interval agree bit for bit.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
