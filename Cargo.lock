@@ -779,6 +779,9 @@ dependencies = [
 [[package]]
 name = "sharpebench-stats"
 version = "0.29.1"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "sharpebench-study"
