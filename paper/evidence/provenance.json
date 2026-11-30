@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "735844424b5b21ead050d721e123a0baf322c676",
+  "generated_at_head": "3814f63c558bc663ec89e55e1fb55778db9b73e1",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -620,7 +620,7 @@
     },
     {
       "path": "crates/sharpebench-cli/tests/masked_marks_cli.rs",
-      "sha256": "663ce30171a497a537df5d7f8809a97bbb097d6482ec06460c8bafbfb8fc24c0"
+      "sha256": "80c3aa406017b6bfe47422ff25abf3c4fd87f5408be733b0f91f65057773294c"
     },
     {
       "path": "crates/sharpebench-cli/tests/options_boundaries.rs",
@@ -2064,5 +2064,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "ad9484e75bd2ebd82b517399f7e6822154b4dc84d1e8766185170357e190bb10"
+  "source_snapshot_sha256": "3f717c74851c1242fdc8a28ebe42eb81eff15ec6ce62e583fcdb46661144970d"
 }
