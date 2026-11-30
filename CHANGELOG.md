@@ -13,6 +13,11 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Added
+
+- core: `ForecastQualityReport` and every type inside it implement `Deserialize`. The reader takes the two schemas this build writes (v5 and v6), refuses unknown keys, refuses a fixed label (`schema_version`, `rank_effect`, `dependence_unit`, `familywise_size`, `common_support.rule`) that is not one this build writes, and enforces that `mean_loss_difference` is null exactly when `n_contracts` is 0. Historical v2 to v4 reports are refused. A report read back serializes to the same bytes.
+- core: `strict_json::from_str_strict` reads any report type and refuses, with a typed `StrictJsonError` and a JSON Pointer, an unknown key, a missing key (including one a lenient reader would default), a duplicate key, and a value this build would write differently. Tests cover `CompositeScore` boards, `Headline`, `ForecastQualityReport` and `LeaderboardExport`. The lenient `Deserialize` impls are unchanged. A key the writer omits when its value is `None` cannot be told from `None`, and the module documents that residual.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
