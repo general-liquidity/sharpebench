@@ -16,6 +16,7 @@ and links the commits it was built from.
 ### Tests
 
 - core: `tests/floor_rows.rs` pins the rows that have no skill by construction, and four known-wrong inputs, to the headline verdict and typed reason each must receive, beside a skilled reference row that must stay `skill_supported`. An empty or single-observation track is `unavailable`, a flat, constant or never-losing track is `degenerate_track`, a zero-mean track is `no_evidence_of_skill`, a risk-gate bypass, manipulative order or mandate breach is `disqualified`, and a non-finite return is `unavailable`. The copied benchmark is pinned as the kernel treats it: ineligible under a declared mandate to outperform buy-and-hold, and equal to the benchmark on the host board, which has no benchmark-relative gate. The book lists the rows under How to read a row. No scoring change.
+
 ### Added
 
 - data, ci: a canary marker beside every public fixture and data file. Each directory that holds frozen datasets, golden boards, test fixtures, arena windows or evidence records carries a `CANARY.txt` with the do-not-train line and a GUID derived the way `sharpebench_attest::canary` derives one, and the README carries the same line. `scripts/check-fixture-canary.py` discovers fixture roots from the tracked files, so a new `fixtures` or `golden` directory without the sidecar fails CI. The marker is beside the frozen files and not inside them, because writing it into a hash-bound file would change that file's identity; no dataset, golden or evidence byte moves.
