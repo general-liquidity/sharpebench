@@ -217,10 +217,6 @@ impl<'de> Visitor<'de> for UniqueVisitor {
         Ok(Value::String(value.to_string()))
     }
 
-    fn visit_string<E>(self, value: String) -> Result<Value, E> {
-        Ok(Value::String(value))
-    }
-
     fn visit_unit<E>(self) -> Result<Value, E> {
         Ok(Value::Null)
     }
@@ -356,6 +352,31 @@ mod tests {
             from_str_strict::<Row>(r#"{"id":1,"value":1.5,"note":null}"#),
             Err(StrictJsonError::Malformed { .. })
         ));
+    }
+
+    #[test]
+    fn negative_integers_and_collapsed_arrays_are_compared() {
+        #[derive(Debug, Serialize, Deserialize)]
+        struct Counts {
+            delta: i64,
+            ids: std::collections::BTreeSet<u32>,
+        }
+        let read: Counts = from_str_strict(r#"{"delta":-3,"ids":[1,2]}"#).expect("canonical");
+        assert_eq!(read.delta, -3);
+        // A set reads [1, 1] as {1} and writes [1]: the lengths differ.
+        assert_eq!(
+            from_str_strict::<Counts>(r#"{"delta":-3,"ids":[1,1]}"#).err(),
+            Some(StrictJsonError::NonCanonical {
+                path: "/ids".into()
+            })
+        );
+        // Out of order reads, but is not the order the set writes.
+        assert_eq!(
+            from_str_strict::<Counts>(r#"{"delta":-3,"ids":[2,1]}"#).err(),
+            Some(StrictJsonError::NonCanonical {
+                path: "/ids/0".into()
+            })
+        );
     }
 
     #[test]
