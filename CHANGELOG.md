@@ -18,6 +18,10 @@ and links the commits it was built from.
 - stats: `paired_binary`, ported from SharpeVal's `paired_binary_v1` comparison policy with its arithmetic unchanged. `mcnemar_exact_upper` gives the exact one-sided McNemar tail as a rational with a power-of-two denominator (`ExactProbability`), refused past 1022 discordant pairs. `tango_z`, `tango_bounds`, `tango_z_critical` and `noninferiority_design_floor` give the Tango (1998) score test for a paired difference of proportions. `holm_exact` and `holm_z` run Holm's step-down on exact p-values and in Z space. `Alpha` and `Margin` refuse out-of-range levels at construction. `tests/se15_paired_binary_boundaries.rs` checks every statistic against SharpeVal's SE-15 reference fixtures, transcribed with their source digests into `tests/fixtures/se15_paired_binary.json`; statistics, bisected bounds and exact p-values agree bit for bit.
 - stats: the new Holm accepts a member only while its adjusted p-value is strictly below alpha. The forecast comparison's Holm in `sharpebench-core` keeps its `<=` and is unchanged; the two differ only when an adjusted p-value equals alpha exactly, and both modules document the difference.
 
+### Security
+
+- deps: `curve25519-dalek` 5.0.0 to 5.1.0 in `Cargo.lock` for RUSTSEC-2026-0620 (scalar multiplication on the AVX-512 backend). The workspace does not enable that backend; the bump clears the `cargo deny` advisory gate.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
