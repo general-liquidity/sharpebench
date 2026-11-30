@@ -17,6 +17,10 @@ and links the commits it was built from.
 
 - stats: `wilson_interval(hits, total, confidence)` takes a declared two-sided level through `WilsonConfidence::new(level)`, which refuses a level outside (0, 1) or one whose normal quantile is not finite and positive. Levels other than 95% take the quantile from the frozen `norm_ppf`. `wilson_interval_95` is unchanged: its v0.29.1 bits are pinned in `tests/wilson_confidence_boundaries.rs`, and `WilsonConfidence::new(0.95)` returns `WilsonConfidence::NINETY_FIVE`, which carries the same exact quantile, so both spellings of a 95% interval agree bit for bit.
 
+### Security
+
+- deps: `curve25519-dalek` 5.0.0 to 5.1.0 in `Cargo.lock` for RUSTSEC-2026-0620 (scalar multiplication on the AVX-512 backend). The workspace does not enable that backend; the bump clears the `cargo deny` advisory gate.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
