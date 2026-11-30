@@ -13,6 +13,10 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Added
+
+- stats: `wilson_interval(hits, total, confidence)` takes a declared two-sided level through `WilsonConfidence::new(level)`, which refuses a level outside (0, 1) or one whose normal quantile is not finite and positive. Levels other than 95% take the quantile from the frozen `norm_ppf`. `wilson_interval_95` is unchanged: its v0.29.1 bits are pinned in `tests/wilson_confidence_boundaries.rs`, and `WilsonConfidence::new(0.95)` returns `WilsonConfidence::NINETY_FIVE`, which carries the same exact quantile, so both spellings of a 95% interval agree bit for bit.
+
 ### Documentation
 
 - docs: `docs/CONSTRUCT.md` is a one-page construct statement. It names the question the kernel answers, the statistic that reads each subskill, the one decision a board informs, what a score must not be read as, what is not measured, and the known limitations, each with the page or source file that holds the full statement. The README and the documentation map link it. No code, score or schema changes.
