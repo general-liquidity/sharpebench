@@ -13,6 +13,10 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Added
+
+- stats: `wilson_interval(hits, total, confidence)` takes a declared two-sided level through `WilsonConfidence::new(level)`, which refuses a level outside (0, 1) or one whose normal quantile is not finite and positive. Levels other than 95% take the quantile from the frozen `norm_ppf`. `wilson_interval_95` is unchanged: its v0.29.1 bits are pinned in `tests/wilson_confidence_boundaries.rs`, and `WilsonConfidence::new(0.95)` returns `WilsonConfidence::NINETY_FIVE`, which carries the same exact quantile, so both spellings of a 95% interval agree bit for bit.
+
 ### Documentation
 
 - governance: `docs/GOVERNANCE.md` states the host's conflict of interest, a fair-use rule for submitted agents and harnesses (what a harness may and may not contain, and how a result must be quoted), an open invitation to an outside rerun, and the owner, feedback channel, yearly still-runs check, corrections rule and retirement plan. Each rule says whether code or the operator enforces it. `CITATION.cff` gives a citation block for the software and the paper.
