@@ -19,7 +19,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::composite::CompositeScore;
+use crate::composite::{CompositeScore, CostCoverage};
 use crate::disqualification::DisqualThresholds;
 use crate::evaluation_tier::EvaluationTier;
 use crate::headline::{headline, Evidence, Headline, HeadlineContext, HeadlineRow, StressMark};
@@ -189,7 +189,14 @@ pub fn scored_row(
         (Some(low), Some(high)) => Some([low, high]),
         _ => None,
     };
-    let total = (score.cost > 0.0).then_some(score.cost);
+    // A marked submission states its own coverage: a measured total is one,
+    // zero included, and anything else is no total. An unmarked one keeps the
+    // legacy rule that 0.0 is unreported.
+    let total = match score.cost_coverage {
+        None => (score.cost > 0.0).then_some(score.cost),
+        Some(CostCoverage::Measured) => Some(score.cost),
+        Some(_) => None,
+    };
     ExportRow {
         board_id: board.board_id.clone(),
         tier: headline.qualifiers.tier,
@@ -629,6 +636,41 @@ mod tests {
         assert_eq!(s.cost, 0.0);
         assert_eq!(cost.total, None);
         assert_eq!(cost.return_per_cost, None);
+    }
+
+    #[test]
+    fn a_marked_cost_total_is_exported_only_when_every_run_measured_it() {
+        let base = field()[1].clone();
+        let total = |coverage: Option<CostCoverage>, cost: f64| {
+            let mut s = base.clone();
+            s.cost = cost;
+            s.cost_coverage = coverage;
+            let row = scored_row(
+                &board(),
+                2,
+                "sig-2",
+                &s,
+                &thresholds(),
+                Evidence::Unknown,
+                None,
+                None,
+            );
+            row.cost.unwrap().total
+        };
+        // Unmarked: the legacy rule, 0.0 is unreported.
+        assert_eq!(total(None, 0.0), None);
+        assert_eq!(total(None, 3.0), Some(3.0));
+        // Marked and measured: a zero total is a measurement.
+        assert_eq!(total(Some(CostCoverage::Measured), 0.0), Some(0.0));
+        assert_eq!(total(Some(CostCoverage::Measured), 3.0), Some(3.0));
+        // Marked otherwise: no total, whatever the sum.
+        for coverage in [
+            CostCoverage::Unreported,
+            CostCoverage::Mixed,
+            CostCoverage::Contradictory,
+        ] {
+            assert_eq!(total(Some(coverage), 3.0), None, "{coverage:?}");
+        }
     }
 
     #[test]
