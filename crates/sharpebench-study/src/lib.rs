@@ -65,6 +65,14 @@
 //!
 //! Validation checks the declared contract. It does not authenticate an approver,
 //! verify that the supplied counts were actually executed, or authorize a study.
+//!
+//! # Exchanging reports
+//!
+//! A report leaves the crate as a versioned document
+//! ([`StudyReport::to_document`], [`ReportRefusal::to_document`]) described by
+//! `schema/study-report.schema.json`. A document read back is data until
+//! [`StudyReportDocument::verify`] recomputes it from the protocol; see
+//! [`document`] for why reports are exchanged this way rather than deserialized.
 
 pub mod amend;
 pub mod document;
