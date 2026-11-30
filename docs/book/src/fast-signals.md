@@ -39,7 +39,8 @@ under a declared cap.
 [the model gateway](model-gateway.md). When host-observed spend is supplied, it
 replaces the entrant figure. It is one total per agent, so the measure has a
 value and no interval, and says so. Without it, the entrant-reported `cost` is
-used only when every run reports a positive amount.
+used only when every run reports a positive amount, or when every run marks its
+cost `"cost_reporting": "measured"` with a finite amount of at least 0.
 
 `agent_fault_cells` reads the trial census. A cell the harness reported as
 `agent_fault: <kind>` counts against the agent, and `detail` lists the faults
