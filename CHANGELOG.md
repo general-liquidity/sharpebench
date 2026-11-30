@@ -13,6 +13,10 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Documentation
+
+- governance: `docs/GOVERNANCE.md` states the host's conflict of interest, a fair-use rule for submitted agents and harnesses (what a harness may and may not contain, and how a result must be quoted), an open invitation to an outside rerun, and the owner, feedback channel, yearly still-runs check, corrections rule and retirement plan. Each rule says whether code or the operator enforces it. `CITATION.cff` gives a citation block for the software and the paper.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
