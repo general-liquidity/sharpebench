@@ -34,7 +34,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::composite::{max_drawdown, AgentSubmission, CostReporting, ScoreConfig};
+use crate::composite::{max_drawdown, AgentSubmission, ScoreConfig};
 use crate::process::{process_score, ProcessEvent};
 use crate::trial_census::{AgentCensus, CensusGate};
 
@@ -400,15 +400,16 @@ fn cost_measure(sub: &AgentSubmission, host: Option<HostObservedCost>) -> Signal
         SignalDirection::LowerIsBetter,
         "entrant_reported",
     );
-    let costs: Vec<f64> = sub.runs.iter().map(|r| r.cost).collect();
-    let all_measured = !sub.runs.is_empty()
-        && sub.runs.iter().all(|r| {
-            r.cost_reporting == CostReporting::Measured && r.cost.is_finite() && r.cost >= 0.0
-        });
-    if !all_measured && (costs.is_empty() || costs.iter().any(|&c| c <= 0.0 || !c.is_finite())) {
+    if sub.runs.is_empty()
+        || sub
+            .runs
+            .iter()
+            .any(|run| run.cost_is_reported() != Some(true))
+    {
         return measure
             .unavailable("cost is not reported as a positive finite number on every run");
     }
+    let costs: Vec<f64> = sub.runs.iter().map(|run| run.cost).collect();
     measure.mean_of(&costs, "runs")
 }
 

@@ -120,7 +120,7 @@ impl TryFrom<RunRecord> for Run {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CostReporting {
-    /// No marker: a positive cost is a measurement and 0.0 is not reported.
+    /// No marker: a positive finite cost is a measurement and 0.0 is not reported.
     #[default]
     Legacy,
     /// `cost` is a measurement, 0.0 included. The field is required on
@@ -159,9 +159,9 @@ impl Run {
     /// Whether this run reports a cost, under its own marker: `Some(true)`
     /// for a measurement, `Some(false)` for an unreported cost, `None` for a
     /// marker its value contradicts.
-    fn cost_is_reported(&self) -> Option<bool> {
+    pub(crate) fn cost_is_reported(&self) -> Option<bool> {
         match self.cost_reporting {
-            CostReporting::Legacy => Some(self.cost > 0.0),
+            CostReporting::Legacy => Some(self.cost.is_finite() && self.cost > 0.0),
             CostReporting::Measured => (self.cost.is_finite() && self.cost >= 0.0).then_some(true),
             CostReporting::Unreported => (self.cost == 0.0).then_some(false),
         }
