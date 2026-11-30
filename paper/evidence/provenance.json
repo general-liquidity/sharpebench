@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "ace192a7e252f496afd9efdc734b69abb028f0a0",
+  "generated_at_head": "d896c12c011c4c2a656cbc9c08cb8d3b37477cc5",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -240,7 +240,7 @@
   "source_files": [
     {
       "path": "Cargo.lock",
-      "sha256": "7602d4cec9422ee2d7f90b357463db99067a66ef64e3a10ed72773f100ee3947"
+      "sha256": "06ef849e43a6d9af5c0dc8d4cf162713c09afbc21910aabbe1c796ff82b43679"
     },
     {
       "path": "Cargo.toml",
@@ -2016,5 +2016,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "58e0ccbc60fc59e92c24246e28434ab1857f44cf3de2f2db82eac3086ab46c69"
+  "source_snapshot_sha256": "bcda148f49454c7a507ba3479cbd117afe7f1140e5060bdd0469736692062838"
 }
