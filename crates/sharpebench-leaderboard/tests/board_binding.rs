@@ -24,6 +24,7 @@ fn sub(id: &str, m: f64) -> AgentSubmission {
             confidences: Vec::new(),
             outcomes: Vec::new(),
             cost: 0.0,
+            cost_reporting: Default::default(),
         }],
         in_sample_trials: 0,
         candidates: Vec::new(),

@@ -10,7 +10,9 @@ verifiability are very welcome.
   no ambient randomness (pass an explicit seed). Changes that alter a published
   score must be deliberate, documented, and versioned. Two committed Rust
   goldens are checked on Linux, macOS, and Windows; do not generalize that
-  evidence to every platform and toolchain.
+  evidence to every platform and toolchain. `golden/verdicts/` adds three
+  small cases for the `unavailable` verdict and the two claim refusals
+  (`tests/golden_verdicts.rs`).
 - **`#![forbid(unsafe_code)]`** at all twelve workspace package roots under
   `crates/`. The published PyO3 binding is excluded from the workspace and is
   the disclosed exception because its generated FFI glue expands to unsafe

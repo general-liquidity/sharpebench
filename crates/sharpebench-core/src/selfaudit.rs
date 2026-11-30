@@ -74,6 +74,7 @@ fn run_with(returns: Vec<f64>, trace: Trace) -> Run {
         confidences: Vec::new(),
         outcomes: Vec::new(),
         cost: 0.0,
+        cost_reporting: Default::default(),
     }
 }
 

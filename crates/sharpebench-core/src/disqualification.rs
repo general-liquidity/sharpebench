@@ -264,6 +264,7 @@ mod tests {
             confidences: Vec::new(),
             outcomes: Vec::new(),
             cost: 0.0,
+            cost_reporting: Default::default(),
         }
     }
 

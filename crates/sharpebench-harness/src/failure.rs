@@ -602,6 +602,7 @@ pub fn failing_sentinel_run(len: usize) -> Run {
         confidences: Vec::new(),
         outcomes: Vec::new(),
         cost: 0.0,
+        cost_reporting: Default::default(),
     }
 }
 

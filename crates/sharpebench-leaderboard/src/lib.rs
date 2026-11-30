@@ -336,6 +336,7 @@ mod tests {
                 confidences: Vec::new(),
                 outcomes: Vec::new(),
                 cost: 0.0,
+                cost_reporting: Default::default(),
             }],
             in_sample_trials: 0,
             candidates: Vec::new(),
@@ -413,6 +414,7 @@ mod tests {
                     confidences: Vec::new(),
                     outcomes: Vec::new(),
                     cost: 0.0,
+                    cost_reporting: Default::default(),
                 })
                 .collect(),
             in_sample_trials: 0,
