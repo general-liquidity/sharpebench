@@ -116,6 +116,20 @@ def test_score_one_scores_without_field_context():
     assert score["trials_sr_std_source"] == "configured"
 
 
+def test_score_one_preserves_measured_zero_and_refuses_a_missing_measurement():
+    submission = json.loads(example_field())[0]
+    for run in submission["runs"]:
+        run["cost"] = 0.0
+        run["cost_reporting"] = "measured"
+    score = json.loads(score_one(json.dumps(submission)))
+    assert score["cost"] == 0.0
+    assert score["cost_coverage"] == "measured"
+
+    del submission["runs"][0]["cost"]
+    with pytest.raises(ValueError, match=r"missing field `cost`"):
+        score_one(json.dumps(submission))
+
+
 # ----------------------------------------------------------------------- configs
 
 
