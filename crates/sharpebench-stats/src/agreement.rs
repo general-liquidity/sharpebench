@@ -49,7 +49,7 @@
 //!   by the midrank convention, i.e. Pearson correlation of the tied ranks
 //!   (Kendall, M. G., *Rank Correlation Methods*, 1948).
 
-use crate::validation::finite_observations;
+use crate::validation::{finite_observations, StatisticalError};
 
 /// Turn continuous severities into decisions at a threshold.
 ///
@@ -260,16 +260,97 @@ const Z_95: f64 = 1.959_963_984_540_054;
 /// 1 there (about 0.839). Bounds are clamped into `[0, 1]`.
 ///
 /// `None` when `total` is 0 or `hits > total`.
+///
+/// The same interval as [`wilson_interval`] at [`WilsonConfidence::NINETY_FIVE`],
+/// bit for bit.
 pub fn wilson_interval_95(hits: usize, total: usize) -> Option<ProportionInterval> {
+    wilson_interval_at_z(hits, total, Z_95)
+}
+
+/// A two-sided confidence level for [`wilson_interval`], with the standard
+/// normal quantile it implies.
+///
+/// The constructor is the only way to hold one, so an out-of-range level
+/// cannot reach the interval.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WilsonConfidence {
+    level: f64,
+    z: f64,
+}
+
+impl WilsonConfidence {
+    /// The 95% level, carrying the exact 0.975 quantile that
+    /// [`wilson_interval_95`] uses.
+    pub const NINETY_FIVE: Self = Self {
+        level: 0.95,
+        z: Z_95,
+    };
+
+    /// A two-sided level. `level` must be finite and in (0, 1).
+    ///
+    /// The quantile is [`crate::stats::norm_ppf`] at `0.5 + level / 2`, the
+    /// frozen Acklam approximation, whose relative error is about 1e-9. The
+    /// level 0.95 returns [`Self::NINETY_FIVE`], so the two spellings of a 95%
+    /// interval cannot disagree in the last bits. Refused when the quantile
+    /// is not a finite positive number: a level so close to 1 that
+    /// `0.5 + level / 2` rounds to 1, or so close to 0 that it rounds to 0.5.
+    pub fn new(level: f64) -> Result<Self, StatisticalError> {
+        if !(level.is_finite() && level > 0.0 && level < 1.0) {
+            return Err(StatisticalError::InvalidParameter {
+                name: "level",
+                requirement: "must be finite and in (0, 1)",
+            });
+        }
+        if level == Self::NINETY_FIVE.level {
+            return Ok(Self::NINETY_FIVE);
+        }
+        let z = crate::stats::norm_ppf(0.5 + level / 2.0);
+        if !(z.is_finite() && z > 0.0) {
+            return Err(StatisticalError::InvalidParameter {
+                name: "level",
+                requirement: "must imply a finite positive normal quantile",
+            });
+        }
+        Ok(Self { level, z })
+    }
+
+    /// The two-sided level.
+    pub fn level(self) -> f64 {
+        self.level
+    }
+
+    /// The standard normal quantile at `0.5 + level / 2`.
+    pub fn z(self) -> f64 {
+        self.z
+    }
+}
+
+/// Wilson score interval for `hits` successes in `total` trials at a declared
+/// two-sided confidence level.
+///
+/// The construction and clamping are those of [`wilson_interval_95`], with the
+/// quantile taken from `confidence`. `None` when `total` is 0 or
+/// `hits > total`.
+pub fn wilson_interval(
+    hits: usize,
+    total: usize,
+    confidence: WilsonConfidence,
+) -> Option<ProportionInterval> {
+    wilson_interval_at_z(hits, total, confidence.z)
+}
+
+/// The shared body. The expression order is the one `wilson_interval_95` has
+/// always used, so its bits did not move when the level became a parameter.
+fn wilson_interval_at_z(hits: usize, total: usize, z: f64) -> Option<ProportionInterval> {
     if total == 0 || hits > total {
         return None;
     }
     let n = total as f64;
     let x = hits as f64;
-    let z2 = Z_95 * Z_95;
+    let z2 = z * z;
     let denominator = n + z2;
     let center = (x + z2 / 2.0) / denominator;
-    let spread = Z_95 / denominator * (x * (n - x) / n + z2 / 4.0).sqrt();
+    let spread = z / denominator * (x * (n - x) / n + z2 / 4.0).sqrt();
     Some(ProportionInterval {
         lower: (center - spread).max(0.0),
         upper: (center + spread).min(1.0),
