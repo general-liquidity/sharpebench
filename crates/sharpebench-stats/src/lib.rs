@@ -80,8 +80,8 @@ pub use validation::{StatisticalError, CONSTANT_TRACK};
 
 pub use agreement::{
     binarize, cohens_kappa, cohens_kappa_binary, gate_vs_human, gate_vs_human_with_fields,
-    spearman_rho, wilson_interval_95, ClassRate, FieldBaseline, GateAgreement, KappaUnavailable,
-    ProportionInterval,
+    spearman_rho, wilson_interval, wilson_interval_95, ClassRate, FieldBaseline, GateAgreement,
+    KappaUnavailable, ProportionInterval, WilsonConfidence,
 };
 pub use deflated_sharpe::{
     deflated_sharpe_ratio, expected_max_sharpe, is_constant_track, observed_sharpe_ratio,
