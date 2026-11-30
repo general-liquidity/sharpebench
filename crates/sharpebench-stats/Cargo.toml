@@ -8,5 +8,11 @@ repository.workspace = true
 keywords = ["sharpe", "statistics", "backtest", "bootstrap", "finance"]
 categories = ["science", "mathematics"]
 
+[dev-dependencies]
+# Reads the paired-binary reference fixture in tests/fixtures. Already in the
+# lockfile through sharpebench-core; float_roundtrip keeps the reference
+# values exact.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
 [lints]
 workspace = true

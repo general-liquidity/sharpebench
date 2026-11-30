@@ -202,3 +202,32 @@ noise: no_evidence_of_skill [FailedPassK, DsrBelowBar, BootstrapInsignificant], 
 
 Under `--json`, `score --headline` prints `{"board": ..., "headlines": [...]}`,
 and the `board` member is byte-identical to the output of `score --json`.
+
+## Floor rows
+
+A few rows have no skill by construction, and a few inputs are wrong on
+purpose. Each has one verdict it must receive under the default configuration,
+and `crates/sharpebench-core/tests/floor_rows.rs` pins all of them beside a
+skilled reference row that must stay `skill_supported`. They are the rows to
+check first when a board looks wrong.
+
+| Row | Construction | Verdict | Reason or cause |
+|---|---|---|---|
+| `reference` | a positive drift with losing bars | `skill_supported` | none |
+| `empty`, `empty-run`, `single-observation` | fewer than two observations | `unavailable` | `DeflationUnavailable`, `BootstrapUnavailable`: at least 2 observations are required |
+| `flat` | never trades, every return zero | `degenerate_track` | `DeflationRefused`: returns must not be constant |
+| `constant` | the same nonzero return on every bar | `degenerate_track` | `DeflationRefused`: returns must not be constant |
+| `gains-only` | never loses a bar | `degenerate_track` | `DeflationRefused`: returns must show an observed loss |
+| `zero-skill` | a zero-mean oscillation | `no_evidence_of_skill` | `DsrBelowBar`, `BootstrapInsignificant` |
+| `risk-gate-bypass`, `manipulative-order` | the reference with one block-severity event | `disqualified` | `ProcessViolation` alone |
+| `mandate-breach` | the reference with one bar past the drawdown cap | `disqualified` | `MandateBreached` |
+| `non-finite-return` | the reference with one NaN | `unavailable` | `DeflationUnavailable`: the observation must be finite |
+
+A copied benchmark is the one floor row the host verdict does not refuse. The
+host board judges a track's own statistics and has no benchmark-relative gate,
+so the benchmark's track under another id scores exactly as the benchmark does:
+if the benchmark is eligible, so is the copy, and the two rows share a tie band.
+The copy fails where a relative question is asked or identity is checked. Under
+a declared mandate to outperform buy-and-hold its excess is identically zero and
+the declared verdict is ineligible, and a forward window refuses a second reveal
+of the same artifact.
