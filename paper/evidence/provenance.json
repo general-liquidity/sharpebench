@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "26eaee408cf3296299ed9118eb1f7776d03856c1",
+  "generated_at_head": "f67a846fb8fdf9045d268bdb9bd871bebf78571c",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -240,7 +240,7 @@
   "source_files": [
     {
       "path": "Cargo.lock",
-      "sha256": "06ef849e43a6d9af5c0dc8d4cf162713c09afbc21910aabbe1c796ff82b43679"
+      "sha256": "f7d55c76a9b512991b8b6c9acc3444223cdf1eda675eec16a688f04c03f5767a"
     },
     {
       "path": "Cargo.toml",
@@ -772,7 +772,7 @@
     },
     {
       "path": "crates/sharpebench-core/src/forecast.rs",
-      "sha256": "739580dfb5d6430c88c7bb670aa217503ddc86f256c79a050d34d6472e4f205b"
+      "sha256": "6a9a2937f8b2167b4fb2253237c89bc5646b2a3f154bd293181bf8509cc8c246"
     },
     {
       "path": "crates/sharpebench-core/src/greeks.rs",
@@ -1488,7 +1488,7 @@
     },
     {
       "path": "crates/sharpebench-stats/Cargo.toml",
-      "sha256": "c1dec505eacdfe57b53a6cb34540ee4ba7ec845869d3f8e7945b6537f8f86947"
+      "sha256": "ec80c7fe58890c6c6f9037fd24622e5344b222da37fc867880de25f342fa90c8"
     },
     {
       "path": "crates/sharpebench-stats/src/agreement.rs",
@@ -1520,7 +1520,7 @@
     },
     {
       "path": "crates/sharpebench-stats/src/lib.rs",
-      "sha256": "f72e1b855bd665c99b9120bba2d96eabcdbc3ea025c4a0be81d5cf367c80d204"
+      "sha256": "6086a2fddaed13434ca2d8a91435ee227fee50d3f243013aaec61ac2b102ce1e"
     },
     {
       "path": "crates/sharpebench-stats/src/moment_credit.rs",
@@ -1537,6 +1537,10 @@
     {
       "path": "crates/sharpebench-stats/src/opt_in_diagnostics.rs",
       "sha256": "08a79a7524aa23e039941dbb709d6699e0c392945a013a5ed10b08f8daf1e02c"
+    },
+    {
+      "path": "crates/sharpebench-stats/src/paired_binary.rs",
+      "sha256": "5485d3a31965d7440ccf2a1945ffa06ceb4f1c945941f534d7bb6d7aaf41568b"
     },
     {
       "path": "crates/sharpebench-stats/src/paired_randomization.rs",
@@ -1601,6 +1605,10 @@
     {
       "path": "crates/sharpebench-stats/tests/r02_statistical_boundaries.rs",
       "sha256": "41320983d7fde20cbacbeca33ad91021e34a4f23c5b55150c578caa70d40d540"
+    },
+    {
+      "path": "crates/sharpebench-stats/tests/se15_paired_binary_boundaries.rs",
+      "sha256": "4d25804047c6d765d21c97a0c4939833bea46464942e22e5ce834c7170d7ea22"
     },
     {
       "path": "crates/sharpebench-stats/tests/spa_studentization.rs",
@@ -2020,5 +2028,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "91d2f2dbdaf837fec38702b247a84a4964d8d4e30b8a091355b9cf4149cf9506"
+  "source_snapshot_sha256": "852211bdebd05c1b090c516a3aa374f971cb85bfc216fc24dd48838dd93c9e46"
 }
