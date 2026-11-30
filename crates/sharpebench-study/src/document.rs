@@ -8,7 +8,7 @@
 //! [`ReportRefusal`], or emit a versioned JSON document. The document is the
 //! smaller and the compatibility-safe one:
 //!
-//! - `Deserialize` on [`StudyReport`] would need one on [`PrecisionClaim`],
+//! - `Deserialize` on [`StudyReport`] would need one on [`crate::PrecisionClaim`],
 //!   whose only constructor computes the interval from the realized count.
 //!   That is the mechanism that keeps a stale precision claim unrepresentable
 //!   (see [`crate::precision`]), and a parse path would reopen it.
