@@ -565,6 +565,13 @@ jobs:
         run: python -m unittest scripts/test_check_fixture_canary.py
       - name: Every public fixture and data directory carries the canary
         run: python scripts/check-fixture-canary.py
+      # The corrections log says which released versions a scoring fix
+      # affects and whether their scores stay comparable. A release with a
+      # scoring-breaking changelog section and no entry fails here.
+      - name: The corrections log's own rules hold
+        run: python -m unittest scripts/test_check_corrections_log.py
+      - name: Every scoring-breaking release has a corrections entry
+        run: python scripts/check-corrections-log.py
       - name: Every recorded source and artifact matches the committed scope
         run: python paper/src/check-provenance.py
 
