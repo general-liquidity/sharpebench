@@ -13,6 +13,11 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Added
+
+- study: a versioned study report document. `StudyReport::to_document` writes `sharpebench.study-report.v1` and `ReportRefusal::to_document` writes `sharpebench.study-report-refusal.v1`, both described by `schema/study-report.schema.json` with an example of each under `examples/`. `StudyReportDocument::from_json` and `ReportRefusalDocument::from_json` refuse unknown, missing and duplicate keys and a foreign `schema_version` with a typed `ReportDocumentError`. A parsed report is data: `StudyReportDocument::verify` reruns `StudyReport::from_realized_runs` against the protocol and returns the report only when the recomputed one matches field for field and bit for bit, so an interval, a claim status or a planned count cannot be carried in. `ProtocolRefusal::code`, `PrecisionError::code` and `ReportRefusal::code` give stable snake_case codes.
+- study: the document was chosen over publishing `sharpebench-study` with `Deserialize` on `StudyReport` and `ReportRefusal`. A parse path into `PrecisionClaim` would reopen the stale-precision claim its single constructor closes, and the refusal types carry `&'static str` fields. The crate stays `publish = false`; no publish-order entry changes. `Interval` and `ClaimStatus` gain `Deserialize` (with unknown keys refused) for the document; their serialized form is unchanged.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
