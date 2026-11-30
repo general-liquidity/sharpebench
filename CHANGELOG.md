@@ -16,6 +16,9 @@ and links the commits it was built from.
 ### Documentation
 
 - docs: `docs/CONSTRUCT.md` is a one-page construct statement. It names the question the kernel answers, the statistic that reads each subskill, the one decision a board informs, what a score must not be read as, what is not measured, and the known limitations, each with the page or source file that holds the full statement. The README and the documentation map link it. No code, score or schema changes.
+### Security
+
+- deps: `curve25519-dalek` 5.0.0 to 5.1.0 in `Cargo.lock` for RUSTSEC-2026-0620 (scalar multiplication on the AVX-512 backend). The workspace does not enable that backend; the bump clears the `cargo deny` advisory gate.
 
 ## [0.29.1] - 2026-11-12
 
