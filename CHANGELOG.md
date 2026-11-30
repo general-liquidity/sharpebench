@@ -13,6 +13,10 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Documentation
+
+- docs: `docs/CONSTRUCT.md` is a one-page construct statement. It names the question the kernel answers, the statistic that reads each subskill, the one decision a board informs, what a score must not be read as, what is not measured, and the known limitations, each with the page or source file that holds the full statement. The README and the documentation map link it. No code, score or schema changes.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
