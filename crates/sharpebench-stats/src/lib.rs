@@ -11,7 +11,9 @@
 //! shortfall and a loss frequency, also unread by the gate, are in
 //! [`tail_risk`]. An anytime-valid betting e-process for forward returns and
 //! the e-BH procedure, which the arena's forward evidence ledger uses, are in
-//! [`forward_eprocess`].
+//! [`forward_eprocess`]. Paired binary comparisons (the exact McNemar tail,
+//! the Tango score test for non-inferiority and a strict Holm step-down) are
+//! in [`paired_binary`].
 //!
 //! Design invariants carried over verbatim from the original modules:
 //! - **Pure.** No I/O, no system clock, no ambient randomness. Any randomness
@@ -66,6 +68,7 @@ pub mod moment_credit;
 pub mod null_standard_error;
 pub mod observed_loss;
 pub mod opt_in_diagnostics;
+pub mod paired_binary;
 pub mod paired_randomization;
 pub mod prevalence;
 pub mod selection;
@@ -111,6 +114,10 @@ pub use opt_in_diagnostics::{
     first_order_autocorrelation, manipulation_proof_performance,
     probabilistic_sharpe_ratio_autocorrelated, sharpe_standard_error_autocorrelated,
     sharpe_variance_factor, StandardErrorAt, DEFAULT_MPPM_RISK_AVERSION,
+};
+pub use paired_binary::{
+    holm_exact, holm_z, mcnemar_exact_upper, noninferiority_design_floor, tango_bounds, tango_z,
+    tango_z_critical, Alpha, ExactLimitExceeded, ExactProbability, HolmExact, HolmZ, Margin,
 };
 pub use selection::{
     percentile_selection, selection_robustness, stationary_bootstrap_path, CandidateUtility,
