@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "3840589cf0e5fa0c381d79da7e70ae78a01a7a7d",
+  "generated_at_head": "a250243e0280d2939df8420207fb5e724533ee47",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -1384,7 +1384,7 @@
     },
     {
       "path": "crates/sharpebench-py/src/lib.rs",
-      "sha256": "d4c14b8519af337b3164f0cb3682f14c3d4f96081a0fdc8d9febb763ea1dd7ee"
+      "sha256": "2514d22bb782340d7f44eb4d6fe46d6312af3ecc49285af54030517f2c5d32fa"
     },
     {
       "path": "crates/sharpebench-sim/Cargo.toml",
@@ -2048,5 +2048,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "9619d9dd769ba111de7918112440401b2e79887f22b6ca8e15310c0e8a5468b6"
+  "source_snapshot_sha256": "3d3b5b173d5823f5feee6ddab5512adaa27060fc13bb225b9350156900c8e572"
 }
