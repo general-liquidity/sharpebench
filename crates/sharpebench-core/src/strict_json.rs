@@ -154,9 +154,8 @@ fn parse_without_duplicates(text: &str) -> Result<Value, StrictJsonError> {
         Err(error) => match error.to_string().strip_prefix(DUPLICATE) {
             Some(rest) => Err(StrictJsonError::DuplicateKey {
                 path: rest
-                    .split(" at line ")
-                    .next()
-                    .unwrap_or_default()
+                    .rsplit_once('\0')
+                    .map_or(rest, |(path, _)| path)
                     .to_string(),
             }),
             None => Err(StrictJsonError::Syntax {
@@ -242,7 +241,9 @@ impl<'de> Visitor<'de> for UniqueVisitor {
         while let Some(key) = map.next_key::<String>()? {
             let child = token(&key);
             if members.contains_key(&key) {
-                return Err(serde::de::Error::custom(format!("{DUPLICATE}/{child}")));
+                // End the path before serde_json appends its source position.
+                // The last NUL is ours even when the key itself contains one.
+                return Err(serde::de::Error::custom(format!("{DUPLICATE}/{child}\0")));
             }
             let Unique(value) = map.next_value::<Unique>().map_err(|e| nest(e, &child))?;
             members.insert(key, value);
@@ -320,6 +321,30 @@ mod tests {
                 path: "/1/note".into()
             })
         );
+    }
+
+    #[test]
+    fn a_duplicate_path_retains_location_like_text_and_nul() {
+        let text = r#"[{"nested at line 42":{"key\u0000 at line 8 column 3":0,"key\u0000 at line 8 column 3":1}}]"#;
+        assert_eq!(
+            parse_without_duplicates(text),
+            Err(StrictJsonError::DuplicateKey {
+                path: "/0/nested at line 42/key\0 at line 8 column 3".into(),
+            })
+        );
+    }
+
+    #[test]
+    fn the_visitor_describes_the_input_it_accepts() {
+        struct Expectation;
+
+        impl fmt::Display for Expectation {
+            fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+                UniqueVisitor.expecting(formatter)
+            }
+        }
+
+        assert_eq!(Expectation.to_string(), "any JSON value");
     }
 
     #[test]
