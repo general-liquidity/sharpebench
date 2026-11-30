@@ -4,6 +4,12 @@ SharpeBench runs on **frozen, point-in-time, checksummed** datasets: never a liv
 API in the scoring path. The fetch tools under `xtask` and `scripts/data/` do use
 upstream networks; only scoring is offline.
 
+For `sharpebench run --data file.csv` and the trading commands that use the same
+dataset loader, an adjacent `file.csv.sha256` is optional. When present it
+must contain one 64-digit hexadecimal SHA-256 digest, optionally followed by
+a filename label. The commands hash the exact CSV bytes they parse and refuse
+an unreadable or malformed checksum or a digest mismatch before evaluation.
+
 > [!CAUTION]
 > The code license does not license the data. The current
 > [series-by-series rights audit](RIGHTS.md) found no recorded redistribution

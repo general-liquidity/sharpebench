@@ -1,5 +1,5 @@
-//! `--masked` and declared mark times through the real binary, on frozen
-//! data. No model and no network.
+//! Dataset integrity, `--masked` and declared mark times through the real
+//! binary. No model and no network.
 
 use std::process::{Command, Output};
 
@@ -28,6 +28,62 @@ fn refused(args: &[&str]) -> String {
     let out = cli(args);
     assert_ne!(out.status.code(), Some(0), "{args:?} was accepted");
     String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+#[test]
+fn a_dataset_without_a_checksum_or_with_a_matching_record_loads_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let csv = dir.path().join("input data.csv");
+    let sidecar = dir.path().join("input data.csv.sha256");
+    let trajectory = dir.path().join("trajectory.json");
+    let bytes = std::fs::read(data("fx-majors-1d.csv")).unwrap();
+    std::fs::write(&csv, &bytes).unwrap();
+    let args = [
+        "capture",
+        "momentum",
+        trajectory.to_str().unwrap(),
+        "--data",
+        csv.to_str().unwrap(),
+    ];
+    ok(&args);
+    let unchecked = std::fs::read(&trajectory).unwrap();
+    let digest = sharpebench_attest::content_digest(&bytes).to_ascii_uppercase();
+    std::fs::write(&sidecar, format!("{digest}  input data.csv\r\n")).unwrap();
+    ok(&args);
+    assert_eq!(std::fs::read(&trajectory).unwrap(), unchecked);
+}
+
+#[test]
+fn a_mismatched_or_invalid_checksum_refuses_before_emitting_results() {
+    let dir = tempfile::tempdir().unwrap();
+    let csv = dir.path().join("input.csv");
+    let sidecar = dir.path().join("input.csv.sha256");
+    let mut bytes = std::fs::read(data("fx-majors-1d.csv")).unwrap();
+    let digest = sharpebench_attest::content_digest(&bytes);
+    // The added blank line does not alter the parsed dataset, but it does
+    // alter the exact input the sidecar binds.
+    bytes.push(b'\n');
+    std::fs::write(&csv, &bytes).unwrap();
+    let exact = sharpebench_attest::content_digest(&bytes);
+    for (record, message) in [
+        (
+            format!("{digest}  input.csv\n"),
+            "dataset checksum mismatch",
+        ),
+        ("bad-hash\n".into(), "invalid dataset checksum"),
+        (format!("{exact}\n{exact}\n"), "invalid dataset checksum"),
+        ("x".repeat(4097), "exceeds 4096 bytes"),
+    ] {
+        std::fs::write(&sidecar, record).unwrap();
+        let out = cli(&["run", "--data", csv.to_str().unwrap(), "--json"]);
+        assert_eq!(out.status.code(), Some(1), "{out:?}");
+        assert!(out.stdout.is_empty(), "{out:?}");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            err.contains(message) && err.contains("input.csv.sha256"),
+            "{err}"
+        );
+    }
 }
 
 #[test]
