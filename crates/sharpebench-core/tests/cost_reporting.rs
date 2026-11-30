@@ -178,3 +178,24 @@ fn the_cost_signal_reads_measured_zeros() {
     assert_eq!(cost_signal(&[(1.0, Measured), (0.0, Unreported)]), None);
     assert_eq!(cost_signal(&[(2.0, Legacy), (4.0, Legacy)]), Some(3.0));
 }
+
+#[test]
+fn the_cost_signal_and_score_use_the_same_marker_semantics() {
+    let reported = [(0.0, Measured), (4.0, Legacy)];
+    assert_eq!(score(&reported).cost_coverage, Some(CostCoverage::Measured));
+    assert_eq!(cost_signal(&reported), Some(2.0));
+
+    let contradicted = [(2.0, Measured), (4.0, Unreported)];
+    assert_eq!(
+        score(&contradicted).cost_coverage,
+        Some(CostCoverage::Contradictory)
+    );
+    assert_eq!(cost_signal(&contradicted), None);
+
+    let nonfinite_legacy = [(2.0, Measured), (f64::INFINITY, Legacy)];
+    assert_eq!(
+        score(&nonfinite_legacy).cost_coverage,
+        Some(CostCoverage::Mixed)
+    );
+    assert_eq!(cost_signal(&nonfinite_legacy), None);
+}
