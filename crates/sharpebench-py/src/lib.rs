@@ -685,7 +685,7 @@ fn to_json<T: serde::Serialize>(value: &T) -> PyResult<String> {
 ///
 /// The wire format is exactly the one `sharpebench score <file>` reads (serde of
 /// the Rust types: `agent_id`, `runs` with `returns`/`trace`/`confidences`/
-/// `outcomes`/`cost`, optional `in_sample_trials` and `candidates`), and the
+/// `outcomes`/`cost`/`cost_reporting`, optional `in_sample_trials` and `candidates`), and the
 /// output is the same `CompositeScore` array the CLI prints with `--json`, so a
 /// number computed here is the number the benchmark reports. JSON-in/JSON-out is
 /// deliberate: one wire format, no parallel Python class hierarchy to drift.
