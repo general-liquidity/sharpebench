@@ -1,6 +1,7 @@
 //! Dataset integrity, `--masked` and declared mark times through the real
 //! binary. No model and no network.
 
+use std::fmt::Write as _;
 use std::process::{Command, Output};
 
 fn cli(args: &[&str]) -> Output {
@@ -30,13 +31,22 @@ fn refused(args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
 }
 
+fn synthetic_csv() -> Vec<u8> {
+    let mut csv = String::from("date,symbol,close\n");
+    for bar in 0..48 {
+        let close = 100 + bar + 3 * (bar % 2);
+        writeln!(csv, "d{bar:02},TEST,{close}").unwrap();
+    }
+    csv.into_bytes()
+}
+
 #[test]
 fn a_dataset_without_a_checksum_or_with_a_matching_record_loads_unchanged() {
     let dir = tempfile::tempdir().unwrap();
     let csv = dir.path().join("input data.csv");
     let sidecar = dir.path().join("input data.csv.sha256");
     let trajectory = dir.path().join("trajectory.json");
-    let bytes = std::fs::read(data("fx-majors-1d.csv")).unwrap();
+    let bytes = synthetic_csv();
     std::fs::write(&csv, &bytes).unwrap();
     let args = [
         "capture",
@@ -58,7 +68,7 @@ fn a_mismatched_or_invalid_checksum_refuses_before_emitting_results() {
     let dir = tempfile::tempdir().unwrap();
     let csv = dir.path().join("input.csv");
     let sidecar = dir.path().join("input.csv.sha256");
-    let mut bytes = std::fs::read(data("fx-majors-1d.csv")).unwrap();
+    let mut bytes = synthetic_csv();
     let digest = sharpebench_attest::content_digest(&bytes);
     // The added blank line does not alter the parsed dataset, but it does
     // alter the exact input the sidecar binds.
@@ -76,9 +86,9 @@ fn a_mismatched_or_invalid_checksum_refuses_before_emitting_results() {
     ] {
         std::fs::write(&sidecar, record).unwrap();
         let out = cli(&["run", "--data", csv.to_str().unwrap(), "--json"]);
-        assert_eq!(out.status.code(), Some(1), "{out:?}");
-        assert!(out.stdout.is_empty(), "{out:?}");
         let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{message}: {err}");
+        assert!(out.stdout.is_empty(), "{message}: emitted results");
         assert!(
             err.contains(message) && err.contains("input.csv.sha256"),
             "{err}"
