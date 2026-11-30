@@ -21,9 +21,10 @@
 //! above the critical value (`Z > threshold`). The forecast comparison in
 //! `sharpebench-core` (`forecast.rs`, `holm_adjust`) accepts at equality
 //! (`adjusted <= alpha`). Both count a withheld member in the family size.
-//! The two rules differ only when an adjusted p-value equals alpha exactly,
-//! which an exact rational p-value can do (fixture H01: `4 x 1/64 = 1/16` at
-//! alpha 0.0625). The strict rule is conservative at that point and makes the
+//! For exact rationals the two rules differ only when an adjusted p-value
+//! equals alpha exactly (fixture H01: `4 x 1/64 = 1/16` at alpha 0.0625). The
+//! forecast Holm multiplies in floating point, so rounding there can also move
+//! a value across alpha. The strict rule is conservative at that point and makes the
 //! p-value rule and the bound rule agree. `sharpebench-core` keeps its `<=`;
 //! nothing in this module changes what it reports.
 
@@ -34,7 +35,9 @@ use crate::stats::norm_ppf;
 use crate::validation::StatisticalError;
 
 /// The lower end of [`norm_ppf`]'s central branch. A one-sided alpha below it
-/// would put the critical value in the tail branch.
+/// would put the single-claim critical value `norm_ppf(1 - alpha)` in the tail
+/// branch. [`holm_z`]'s stricter levels `1 - alpha / k` for `k >= 2` can still
+/// fall in the tail branch.
 pub const ALPHA_MIN: f64 = 0.02425;
 /// The largest one-sided alpha a comparison may declare.
 pub const ALPHA_MAX: f64 = 0.2;
@@ -594,7 +597,14 @@ pub struct HolmZ {
 /// `norm_cdf`.
 ///
 /// Every declared member counts in the family size `K`, including a withheld
-/// one (`None`). Ties keep declaration order.
+/// one (`None`). Ties keep declaration order. A NaN statistic sorts first,
+/// fails its threshold and so rejects nothing in the family: it fails closed,
+/// but silently, so callers pass only finite statistics ([`tango_z`] never
+/// returns NaN).
+///
+/// The thresholds use the frozen Acklam [`norm_ppf`], which differs from an
+/// exact inverse normal by about 1.5e-9; a statistic inside that gap can be
+/// decided differently by an implementation that uses the exact quantile.
 pub fn holm_z(z_at_margin: &[Option<f64>], alpha: Alpha) -> HolmZ {
     let family = z_at_margin.len();
     let mut order: Vec<(usize, f64)> = z_at_margin
@@ -961,7 +971,8 @@ mod tests {
     #[test]
     fn tango_bounds_match_the_reference_bisection_bit_for_bit() {
         // Values from the reference bisection. Tables whose bound sits at the
-        // bracket edge pin the bracket and the comparison.
+        // bracket edge pin the bracket and the comparison. A NaN entry is a
+        // bound this case does not pin; the fixture test covers the others.
         let z = tango_z_critical(alpha(0.025));
         let cases = [
             ((0, 1, 1), (-0.9999999999999989, 0.5869013717740328)),
