@@ -13,6 +13,14 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Added
+
+- core: an explicit cost marker, so a run that genuinely cost nothing can be stated. `Run.cost_reporting` (`CostReporting`) is `legacy` by default, where 0.0 still means not reported, `measured`, where `cost` is a measurement and 0.0 included, or `unreported`, where `cost` must be 0.0. A submission that marks any run gets `CompositeScore.cost_coverage` (`CostCoverage`): `measured`, `unreported`, `mixed`, or `contradictory` when a marker disagrees with its value (a negative or non-finite measured cost, a nonzero unreported one). Cost ratios are computed for a marked submission only when its coverage is `measured`, the leaderboard export writes a measured 0.0 as a total, and `cost_per_run` reads measured zeros.
+
+### Changed (API)
+
+- core: `Run` and `CompositeScore` each gain a public field (`cost_reporting`, `cost_coverage`), so a struct literal that names every field must add it (`Default::default()` keeps the legacy reading). Serialized bytes do not move: `cost_reporting` is not written when `legacy` and `cost_coverage` is not written when absent, so unmarked inputs, the golden boards, the committed synthetic input and the joint-gate engine fingerprint are unchanged.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
