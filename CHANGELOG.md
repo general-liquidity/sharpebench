@@ -13,6 +13,10 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Added
+
+- core: committed goldens for the verdicts the two default score fields never reach, under `crates/sharpebench-core/golden/verdicts/`. `unavailable` is the example field scored with `n_boot: 0`; `standard_error_refusal` is the AR(1) track of `standard_error_admission.rs` and `exposure_path_refusal` the stopped coin of `leverage_timing_admission.rs`, each scored alone under `PassMode::All`. Each case commits its input, `ScoreConfig`, scores and headlines, and `tests/golden_verdicts.rs` pins them byte for byte, ties each input to its source test, and checks the verdicts and hard reasons. The existing goldens do not change.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
