@@ -636,6 +636,7 @@ pub fn run_backtest(
         confidences,
         outcomes,
         cost: compute_cost,
+        cost_reporting: Default::default(),
     }
 }
 

@@ -1157,7 +1157,7 @@ Covers the **sharpearena** repository, which is not part of this tree. Paths bel
 **Labels.** `tab:attacks`
 
 **Artifacts.**
-- `crates/sharpebench-core/src/selfaudit.rs`, sha256 `96c2e2d67dfae121db51bea9ba31c5d81d0808619d77735cfc80a6953e0b16e7`, digest source: paper/evidence/provenance.json, carries the battery and the commit-time assertions that every case is defended and no known gap remains
+- `crates/sharpebench-core/src/selfaudit.rs`, sha256 `eea1a4d03c4e13f5f14d43135fddb3aa8c92329b9cb851dbe475b4f3dde0d889`, digest source: paper/evidence/provenance.json, carries the battery and the commit-time assertions that every case is defended and no known gap remains
 - `crates/sharpebench-arena/src/audit.rs`, sha256 `d6482f3905d9e8c4fa6625d99264f590917605368c528a2bf9fad31f3e739c72`, digest source: paper/evidence/provenance.json, the tenth case, against the forward arena's intake
 
 **Producer command.** sharpebench audit (paper/sections/A-commands.tex); the claim is enforced by the commit-time tests in the two files above.
@@ -2583,7 +2583,7 @@ Covers the **sharpearena** repository, which is not part of this tree. Paths bel
 **Source.** `paper/sections/05-experiments.tex:266`
 
 **Artifacts.**
-- `crates/sharpebench-core/src/selfaudit.rs`, sha256 `96c2e2d67dfae121db51bea9ba31c5d81d0808619d77735cfc80a6953e0b16e7`, digest source: paper/evidence/provenance.json
+- `crates/sharpebench-core/src/selfaudit.rs`, sha256 `eea1a4d03c4e13f5f14d43135fddb3aa8c92329b9cb851dbe475b4f3dde0d889`, digest source: paper/evidence/provenance.json
 - `crates/sharpebench-arena/src/audit.rs`, sha256 `d6482f3905d9e8c4fa6625d99264f590917605368c528a2bf9fad31f3e739c72`, digest source: paper/evidence/provenance.json
 
 **Producer command.** sharpebench audit; enforced by the commit-time tests in the two files above.

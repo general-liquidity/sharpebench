@@ -401,6 +401,7 @@ mod tests {
                 confidences: vec![],
                 outcomes: vec![],
                 cost: 0.0,
+                cost_reporting: Default::default(),
             }],
             in_sample_trials: 0,
             candidates: vec![],

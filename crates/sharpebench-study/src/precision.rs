@@ -21,7 +21,7 @@
 //!    leaves the interval wider than the protocol required. Reducing the count
 //!    therefore either widens the reported interval or produces no report.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::protocol::{ConfidenceLevel, StudyProtocol};
 use crate::refusal::{PrecisionError, ReportRefusal};
@@ -32,7 +32,8 @@ use crate::refusal::{PrecisionError, ReportRefusal};
 pub const MAX_SEARCHED_RUNS: u64 = 1_000_000_000;
 
 /// A two-sided interval for a proportion.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Interval {
     pub lower: f64,
     pub upper: f64,
@@ -224,7 +225,7 @@ impl PrecisionClaim {
 }
 
 /// Whether a claim's decision rule was met by the interval that was reached.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ClaimStatus {
     Supported,

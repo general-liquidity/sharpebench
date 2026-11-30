@@ -65,7 +65,7 @@ Each row holds:
 | `rank_eligible` | the scorer's eligibility |
 | `dsr`, `dsr_interval`, `dsr_interval_error` | the deflated Sharpe and its bootstrap interval. `dsr` is `null` when the deflation family refused the track or could not compute it, because the stored value is then a floor, not a figure |
 | `pass_k` | `passed`, `runs_passed` and `runs_scored` |
-| `cost` | `source`, `total`, `return_per_cost`, `dsr_per_cost`. A signed board carries the cost the entrant reported, so `source` is always `entrant_reported`; `total` is `null` when no cost was reported |
+| `cost` | `source`, `total`, `return_per_cost`, `dsr_per_cost`. A signed board carries the cost the entrant reported, so `source` is always `entrant_reported`; `total` is `null` when no cost was reported. A row whose runs mark `cost_reporting` has a `total` only when every run measured its cost, and then 0.0 is a measured total |
 | `returns_provenance` | how an arena row's returns were obtained: `supplied`, `replayed`, `re-executed`, `live-captured` or `live-rehearsal` |
 | `record` | `board_path`, `window_path`, the chain position `link` and its `link_signature` |
 

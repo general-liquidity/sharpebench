@@ -1,0 +1,9 @@
+{
+  "schema_version": "sharpebench.study-report-refusal.v1",
+  "code": "precision_target_unmet",
+  "message": "60 of 500 planned runs reach a half width of 0.11606936012178815, wider than the required 0.02",
+  "required_half_width": 0.02,
+  "achieved_half_width": 0.11606936012178815,
+  "planned_runs": 500,
+  "realized_runs": 60
+}
