@@ -16,6 +16,7 @@ and links the commits it was built from.
 ### Added
 
 - docs, ci: a corrections log. `docs/corrections.jsonl` records each scoring correction with the assumption that failed, how it was found, what changed, the affected versions, the version that fixed it and whether earlier scores stay comparable; `docs/CORRECTIONS.md` states the format and rules. `scripts/check-corrections-log.py` validates the log in CI and fails when a release with a `Breaking (scoring)` changelog section has no entry. The log starts with the 0.3.0 unit fix and the 0.29.0 scorer stages; corrections between them remain in the changelog and the paper's repairs appendix and are not yet rewritten into the format.
+
 ### Documentation
 
 - governance: `docs/GOVERNANCE.md` states the host's conflict of interest, a fair-use rule for submitted agents and harnesses (what a harness may and may not contain, and how a result must be quoted), an open invitation to an outside rerun, and the owner, feedback channel, yearly still-runs check, corrections rule and retirement plan. Each rule says whether code or the operator enforces it. `CITATION.cff` gives a citation block for the software and the paper.
