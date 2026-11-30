@@ -67,12 +67,17 @@
 //! verify that the supplied counts were actually executed, or authorize a study.
 
 pub mod amend;
+pub mod document;
 pub mod precision;
 pub mod protocol;
 pub mod refusal;
 pub mod validate;
 
 pub use amend::check_amendment;
+pub use document::{
+    ClaimRecord, PrecisionRecord, ReportDocumentError, ReportRefusalDocument, StudyReportDocument,
+    STUDY_REPORT_DOCUMENT_VERSION, STUDY_REPORT_REFUSAL_DOCUMENT_VERSION,
+};
 pub use precision::{
     required_simulation_runs, wilson_interval, ClaimStatus, Interval, PrecisionClaim, StudyReport,
 };
