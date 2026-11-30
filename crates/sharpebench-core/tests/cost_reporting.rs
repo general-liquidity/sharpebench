@@ -125,6 +125,24 @@ fn coverage_is_unreported_mixed_or_contradictory_and_never_divides() {
 }
 
 #[test]
+fn a_measured_run_requires_an_explicit_numeric_cost() {
+    let missing = r#"{"returns":[0.01],"cost_reporting":"measured"}"#;
+    let failure = serde_json::from_str::<Run>(missing).unwrap_err();
+    assert!(
+        failure.to_string().contains("missing field `cost`"),
+        "{failure}"
+    );
+
+    for marker in ["measured", "unreported", "legacy"] {
+        let null = format!(r#"{{"returns":[0.01],"cost":null,"cost_reporting":"{marker}"}}"#);
+        assert!(serde_json::from_str::<Run>(&null).is_err(), "{marker}");
+    }
+
+    let legacy: Run = serde_json::from_str(r#"{"returns":[0.01]}"#).unwrap();
+    assert_eq!((legacy.cost, legacy.cost_reporting), (0.0, Legacy));
+}
+
+#[test]
 fn the_marker_reads_from_json_and_refuses_an_unknown_reading() {
     let read: Run =
         serde_json::from_str(r#"{"returns":[0.01],"cost":0.0,"cost_reporting":"measured"}"#)

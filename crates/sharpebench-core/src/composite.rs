@@ -50,29 +50,66 @@ use sharpebench_stats::null_standard_error::{
 /// sweep. Position `i` is therefore the same (window, seed) cell for every agent
 /// in a field, which is what lets [`rank`] compare agents on their shared cells.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(try_from = "RunRecord")]
 pub struct Run {
     pub returns: Vec<f64>,
-    #[serde(default)]
     pub trace: Trace,
     /// Confidences the agent stated, one per decision that stated one, in
     /// decision order. Index-aligned with `outcomes`, not with `returns`: a
     /// decision that stated no confidence has no entry, and nothing may be
     /// filled in for it.
-    #[serde(default)]
     pub confidences: Vec<f64>,
     /// Whether the decision behind the matching `confidences` entry paid off.
-    #[serde(default)]
     pub outcomes: Vec<bool>,
     /// Compute/token cost incurred to produce this run (any consistent unit).
     /// Used for cost-efficiency reporting. Read under `cost_reporting`: with no
     /// marker, 0.0 means not reported.
-    #[serde(default)]
     pub cost: f64,
     /// How `cost` is to be read. Absent from documents written before the
     /// marker existed, which keep the legacy reading, and never written for
     /// [`CostReporting::Legacy`], so those documents serialize unchanged.
-    #[serde(default, skip_serializing_if = "CostReporting::is_legacy")]
+    #[serde(skip_serializing_if = "CostReporting::is_legacy")]
     pub cost_reporting: CostReporting,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Run")]
+struct RunRecord {
+    returns: Vec<f64>,
+    #[serde(default)]
+    trace: Trace,
+    #[serde(default)]
+    confidences: Vec<f64>,
+    #[serde(default)]
+    outcomes: Vec<bool>,
+    #[serde(default, deserialize_with = "present_cost")]
+    cost: Option<f64>,
+    #[serde(default)]
+    cost_reporting: CostReporting,
+}
+
+fn present_cost<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<f64>, D::Error> {
+    f64::deserialize(deserializer).map(Some)
+}
+
+impl TryFrom<RunRecord> for Run {
+    type Error = &'static str;
+
+    fn try_from(record: RunRecord) -> Result<Self, Self::Error> {
+        if record.cost_reporting == CostReporting::Measured && record.cost.is_none() {
+            return Err("missing field `cost` for measured cost reporting");
+        }
+        Ok(Self {
+            returns: record.returns,
+            trace: record.trace,
+            confidences: record.confidences,
+            outcomes: record.outcomes,
+            cost: record.cost.unwrap_or_default(),
+            cost_reporting: record.cost_reporting,
+        })
+    }
 }
 
 /// How a run's `cost` is to be read.
@@ -86,8 +123,8 @@ pub enum CostReporting {
     /// No marker: a positive cost is a measurement and 0.0 is not reported.
     #[default]
     Legacy,
-    /// `cost` is a measurement, 0.0 included. It must be finite and not
-    /// negative.
+    /// `cost` is a measurement, 0.0 included. The field is required on
+    /// input. Its value must be finite and not negative.
     Measured,
     /// No cost was reported. `cost` must be 0.0.
     Unreported,
