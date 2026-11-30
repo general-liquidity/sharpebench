@@ -1,0 +1,761 @@
+{
+  "schema_version": "sharpebench.fixture.se15-paired-binary.v1",
+  "source": {
+    "repository": "general-liquidity/sharpeval",
+    "commit": "efb21eaca50b9532c093979edae4a7d7c8ec596c",
+    "spec": "docs/specs/SE-14-15-comparisons.md",
+    "generator": "fixtures/se15/generate.py with reference.py and policy.py",
+    "files": [
+      {
+        "path": "fixtures/se15/F01-known-effect-noninferiority-pass.json",
+        "sha256": "fae480f44f0c09c051b523620e098be456c8cbffdc407bf568fad711dcdfc462"
+      },
+      {
+        "path": "fixtures/se15/F02-known-effect-superiority-significant.json",
+        "sha256": "502f067e59f43a05f517a9e2270f8c882e374dfe22599d342fe5c56754cd629b"
+      },
+      {
+        "path": "fixtures/se15/F03-known-regression.json",
+        "sha256": "c9ac96aded62ea50af5c2f0bc1acfa8727d1e06f9f069a1dfac7347a70e7955b"
+      },
+      {
+        "path": "fixtures/se15/F04-null-identical-arms-noninferiority.json",
+        "sha256": "27ed9fe30636b32baf7fba83f89121acf7ed51e02ff70a5bc82cfb8c07a14217"
+      },
+      {
+        "path": "fixtures/se15/F05-null-identical-arms-superiority.json",
+        "sha256": "03eaa4f9ead5f0fc821ac7aec4fdbe5fe5ff70332db56d111b596dda30410a96"
+      },
+      {
+        "path": "fixtures/se15/F06-null-balanced-discordance.json",
+        "sha256": "59af95f61e5c2687ce8c084a1a1612efb5b9a3315f57c62de2dcfd268bb1cec4"
+      },
+      {
+        "path": "fixtures/se15/F07-null-small-n-inconclusive.json",
+        "sha256": "b679982c21938d2db600d8c9469b22560c62c750790c5c57abba331f6f11aa64"
+      },
+      {
+        "path": "fixtures/se15/F08-boundary-lower-bound-just-above-margin.json",
+        "sha256": "307c2f26c1273c178729b4f439af7b4f1872f14b96884dec32e30b46c1dfc60d"
+      },
+      {
+        "path": "fixtures/se15/F09-boundary-lower-bound-just-below-margin.json",
+        "sha256": "1f89d719441c33d865f06ce3a8a58cc63656da5877307ea8aba8fe7b9727c720"
+      },
+      {
+        "path": "fixtures/se15/F10-boundary-upper-bound-just-below-margin.json",
+        "sha256": "5977467f5013befdf3a9e12ebd1a9e3f553705d026034e1c141b9cf261089bed"
+      },
+      {
+        "path": "fixtures/se15/F11-boundary-upper-bound-just-above-margin.json",
+        "sha256": "f35e2df3c7f6e4e34e68ad97b267a1edb89d1322592f527104f9ed8251cc8f2a"
+      },
+      {
+        "path": "fixtures/se15/F12-exact-mcnemar-five-discordant-not-significant.json",
+        "sha256": "24432aa3d61696d1e6f90acb850652be354c69c6475426440f8caf3065c80724"
+      },
+      {
+        "path": "fixtures/se15/F13-exact-mcnemar-six-discordant-significant.json",
+        "sha256": "b5d2f48da485b31cdf7d0eb81740725a6e9461880417b928dcf975e20bc683b0"
+      },
+      {
+        "path": "fixtures/se15/F20-missingness-sensitive.json",
+        "sha256": "4fecfbd87a2f30a3b1acde17329b1eb9d989cd9d53ab49689b81c52b71cc333c"
+      },
+      {
+        "path": "fixtures/se15/F21-missingness-robust.json",
+        "sha256": "54e56223c5b4a75762e37749b8d9bb39a823cf2ce4338c68903f7e95da3d9506"
+      },
+      {
+        "path": "fixtures/se15/F22-not-applicable-on-both-arms-is-excluded.json",
+        "sha256": "2f4321b9d3d1fe10c0b049e44e44aa7a53a2813e907f7ec30ba141e58931dcb4"
+      },
+      {
+        "path": "fixtures/se15/F23-repeats-noninferiority-on-declared-primary-trial.json",
+        "sha256": "30b06485ea607a4cc36986d0f54d14800f76543d79fa266ff95bd7a643e89bc8"
+      },
+      {
+        "path": "fixtures/se15/H01-holm-superiority-family.json",
+        "sha256": "80736f2f6fdb403a6f721dbfb1d3c58631f2e8423afb94536e54ba601c20fe0f"
+      },
+      {
+        "path": "fixtures/se15/H02-holm-noninferiority-family.json",
+        "sha256": "6bc83ee6192ff1b722b8373b881de4f423e624b32f53ba6350e662a8b43e981e"
+      },
+      {
+        "path": "fixtures/se15/R01-refuse-min-units-below-design-floor.json",
+        "sha256": "457d0d633ca751a6fba1a0e0f98c40d89e8e48b4a9acb49769d380a54d3a8e31"
+      }
+    ]
+  },
+  "transcription": "Each value is copied from the cited fixture's expected block. Comparison tables come from expected.wins, expected.losses and expected.evaluable_units; Holm tables from members[].table (wins = n10, losses = n01). Spec section 8.3 tolerances: exact rationals and decisions equal, z values 1e-12, bisected bounds 1e-9, Wilson bounds 1e-15, H02 thresholds 1e-6.",
+  "noninferiority": [
+    {
+      "id": "F01-known-effect-noninferiority-pass",
+      "wins": 30,
+      "losses": 8,
+      "n": 200,
+      "margin": 0.05,
+      "alpha": 0.025,
+      "z_at_margin": 4.864372183358204,
+      "z_critical": 1.959963986120195,
+      "lower_bound": 0.05237858497272038,
+      "upper_bound": 0.17217489559692772,
+      "decision": "pass",
+      "min_evaluable_units": 73
+    },
+    {
+      "id": "F03-known-regression",
+      "wins": 5,
+      "losses": 40,
+      "n": 200,
+      "margin": 0.05,
+      "alpha": 0.025,
+      "z_at_margin": -3.9815863028147027,
+      "z_critical": 1.959963986120195,
+      "lower_bound": -0.23983983450213425,
+      "upper_bound": -0.11602048806563345,
+      "decision": "regression",
+      "min_evaluable_units": 73
+    },
+    {
+      "id": "F04-null-identical-arms-noninferiority",
+      "wins": 0,
+      "losses": 0,
+      "n": 200,
+      "margin": 0.05,
+      "alpha": 0.025,
+      "z_at_margin": 3.244428422615251,
+      "z_critical": 1.959963986120195,
+      "lower_bound": -0.018845326407080483,
+      "upper_bound": 0.018845326407080476,
+      "decision": "pass",
+      "min_evaluable_units": 73
+    },
+    {
+      "id": "F06-null-balanced-discordance",
+      "wins": 15,
+      "losses": 15,
+      "n": 200,
+      "margin": 0.05,
+      "alpha": 0.025,
+      "z_at_margin": 1.7648238920878818,
+      "z_critical": 1.959963986120195,
+      "lower_bound": -0.05593454513396051,
+      "upper_bound": 0.05593454513396051,
+      "decision": "inconclusive",
+      "min_evaluable_units": 73
+    },
+    {
+      "id": "F07-null-small-n-inconclusive",
+      "wins": 6,
+      "losses": 6,
+      "n": 80,
+      "margin": 0.05,
+      "alpha": 0.025,
+      "z_at_margin": 1.1161726336161841,
+      "z_critical": 1.959963986120195,
+      "lower_bound": -0.09304367410742106,
+      "upper_bound": 0.09304367410742104,
+      "decision": "inconclusive",
+      "min_evaluable_units": 73
+    },
+    {
+      "id": "F08-boundary-lower-bound-just-above-margin",
+      "wins": 10,
+      "losses": 12,
+      "n": 150,
+      "margin": 0.07854114851601182,
+      "alpha": 0.025,
+      "z_at_margin": 1.959966715434813,
+      "z_critical": 1.959963986120195,
+      "lower_bound": -0.07854104851601182,
+      "upper_bound": 0.050888347260007474,
+      "decision": "pass",
+      "min_evaluable_units": 46
+    },
+    {
+      "id": "F09-boundary-lower-bound-just-below-margin",
+      "wins": 10,
+      "losses": 12,
+      "n": 150,
+      "margin": 0.07854094851601182,
+      "alpha": 0.025,
+      "z_at_margin": 1.9599612568046807,
+      "z_critical": 1.959963986120195,
+      "lower_bound": -0.07854104851601182,
+      "upper_bound": 0.050888347260007474,
+      "decision": "inconclusive",
+      "min_evaluable_units": 46
+    },
+    {
+      "id": "F10-boundary-upper-bound-just-below-margin",
+      "wins": 3,
+      "losses": 25,
+      "n": 150,
+      "margin": 0.08468648598534198,
+      "alpha": 0.025,
+      "z_at_margin": -1.9599671178749545,
+      "z_critical": 1.959963986120195,
+      "lower_bound": -0.2179211880903077,
+      "upper_bound": -0.08468658598534198,
+      "decision": "regression",
+      "min_evaluable_units": 42
+    },
+    {
+      "id": "F11-boundary-upper-bound-just-above-margin",
+      "wins": 3,
+      "losses": 25,
+      "n": 150,
+      "margin": 0.08468668598534199,
+      "alpha": 0.025,
+      "z_at_margin": -1.959960854364544,
+      "z_critical": 1.959963986120195,
+      "lower_bound": -0.2179211880903077,
+      "upper_bound": -0.08468658598534198,
+      "decision": "inconclusive",
+      "min_evaluable_units": 42
+    },
+    {
+      "id": "F20-missingness-sensitive",
+      "wins": 12,
+      "losses": 10,
+      "n": 190,
+      "margin": 0.05,
+      "alpha": 0.025,
+      "z_at_margin": 2.2879697452222643,
+      "z_critical": 1.959963986120195,
+      "lower_bound": -0.04036838616068315,
+      "upper_bound": 0.0623620441441034,
+      "decision": "pass",
+      "min_evaluable_units": 73
+    },
+    {
+      "id": "F21-missingness-robust",
+      "wins": 20,
+      "losses": 4,
+      "n": 220,
+      "margin": 0.05,
+      "alpha": 0.025,
+      "z_at_margin": 4.810408356346209,
+      "z_critical": 1.959963986120195,
+      "lower_bound": 0.03182625509008204,
+      "upper_bound": 0.12073477131574162,
+      "decision": "pass",
+      "min_evaluable_units": 73
+    },
+    {
+      "id": "F22-not-applicable-on-both-arms-is-excluded",
+      "wins": 30,
+      "losses": 8,
+      "n": 200,
+      "margin": 0.05,
+      "alpha": 0.025,
+      "z_at_margin": 4.864372183358204,
+      "z_critical": 1.959963986120195,
+      "lower_bound": 0.05237858497272038,
+      "upper_bound": 0.17217489559692772,
+      "decision": "pass",
+      "min_evaluable_units": 73
+    },
+    {
+      "id": "F23-repeats-noninferiority-on-declared-primary-trial",
+      "wins": 30,
+      "losses": 8,
+      "n": 200,
+      "margin": 0.05,
+      "alpha": 0.025,
+      "z_at_margin": 4.864372183358204,
+      "z_critical": 1.959963986120195,
+      "lower_bound": 0.05237858497272038,
+      "upper_bound": 0.17217489559692772,
+      "decision": "pass",
+      "min_evaluable_units": 73
+    }
+  ],
+  "superiority": [
+    {
+      "id": "F02-known-effect-superiority-significant",
+      "wins": 30,
+      "losses": 8,
+      "alpha": 0.025,
+      "pvalue": {
+        "exact": "16217341/68719476736",
+        "float": 0.0002359933714615181
+      },
+      "decision": "significant"
+    },
+    {
+      "id": "F05-null-identical-arms-superiority",
+      "wins": 0,
+      "losses": 0,
+      "alpha": 0.025,
+      "pvalue": {
+        "exact": "1/1",
+        "float": 1.0
+      },
+      "decision": "not_significant"
+    },
+    {
+      "id": "F12-exact-mcnemar-five-discordant-not-significant",
+      "wins": 5,
+      "losses": 0,
+      "alpha": 0.025,
+      "pvalue": {
+        "exact": "1/32",
+        "float": 0.03125
+      },
+      "decision": "not_significant"
+    },
+    {
+      "id": "F13-exact-mcnemar-six-discordant-significant",
+      "wins": 6,
+      "losses": 0,
+      "alpha": 0.025,
+      "pvalue": {
+        "exact": "1/64",
+        "float": 0.015625
+      },
+      "decision": "significant"
+    }
+  ],
+  "design_floors": [
+    {
+      "id": "R01-refuse-min-units-below-design-floor",
+      "margin": 0.05,
+      "alpha": 0.025,
+      "declared": 50,
+      "floor": 73
+    }
+  ],
+  "arm_rates": [
+    {
+      "id": "F01-known-effect-noninferiority-pass",
+      "arm": "baseline",
+      "passes": 128,
+      "units": 200,
+      "wilson_95": [
+        0.5714152816600309,
+        0.7033080269543346
+      ]
+    },
+    {
+      "id": "F01-known-effect-noninferiority-pass",
+      "arm": "candidate",
+      "passes": 150,
+      "units": 200,
+      "wilson_95": [
+        0.6856590168795417,
+        0.8049183199318249
+      ]
+    },
+    {
+      "id": "F02-known-effect-superiority-significant",
+      "arm": "baseline",
+      "passes": 128,
+      "units": 200,
+      "wilson_95": [
+        0.5714152816600309,
+        0.7033080269543346
+      ]
+    },
+    {
+      "id": "F02-known-effect-superiority-significant",
+      "arm": "candidate",
+      "passes": 150,
+      "units": 200,
+      "wilson_95": [
+        0.6856590168795417,
+        0.8049183199318249
+      ]
+    },
+    {
+      "id": "F03-known-regression",
+      "arm": "baseline",
+      "passes": 140,
+      "units": 200,
+      "wilson_95": [
+        0.6332093162728074,
+        0.7592525531762859
+      ]
+    },
+    {
+      "id": "F03-known-regression",
+      "arm": "candidate",
+      "passes": 105,
+      "units": 200,
+      "wilson_95": [
+        0.4559739601468475,
+        0.5930837735342891
+      ]
+    },
+    {
+      "id": "F04-null-identical-arms-noninferiority",
+      "arm": "baseline",
+      "passes": 140,
+      "units": 200,
+      "wilson_95": [
+        0.6332093162728074,
+        0.7592525531762859
+      ]
+    },
+    {
+      "id": "F04-null-identical-arms-noninferiority",
+      "arm": "candidate",
+      "passes": 140,
+      "units": 200,
+      "wilson_95": [
+        0.6332093162728074,
+        0.7592525531762859
+      ]
+    },
+    {
+      "id": "F05-null-identical-arms-superiority",
+      "arm": "baseline",
+      "passes": 140,
+      "units": 200,
+      "wilson_95": [
+        0.6332093162728074,
+        0.7592525531762859
+      ]
+    },
+    {
+      "id": "F05-null-identical-arms-superiority",
+      "arm": "candidate",
+      "passes": 140,
+      "units": 200,
+      "wilson_95": [
+        0.6332093162728074,
+        0.7592525531762859
+      ]
+    },
+    {
+      "id": "F06-null-balanced-discordance",
+      "arm": "baseline",
+      "passes": 125,
+      "units": 200,
+      "wilson_95": [
+        0.5561430369897816,
+        0.6891456314159018
+      ]
+    },
+    {
+      "id": "F06-null-balanced-discordance",
+      "arm": "candidate",
+      "passes": 125,
+      "units": 200,
+      "wilson_95": [
+        0.5561430369897816,
+        0.6891456314159018
+      ]
+    },
+    {
+      "id": "F07-null-small-n-inconclusive",
+      "arm": "baseline",
+      "passes": 56,
+      "units": 80,
+      "wilson_95": [
+        0.5923184607866026,
+        0.7893542873991866
+      ]
+    },
+    {
+      "id": "F07-null-small-n-inconclusive",
+      "arm": "candidate",
+      "passes": 56,
+      "units": 80,
+      "wilson_95": [
+        0.5923184607866026,
+        0.7893542873991866
+      ]
+    },
+    {
+      "id": "F08-boundary-lower-bound-just-above-margin",
+      "arm": "baseline",
+      "passes": 102,
+      "units": 150,
+      "wilson_95": [
+        0.6016560026038711,
+        0.7493547094236213
+      ]
+    },
+    {
+      "id": "F08-boundary-lower-bound-just-above-margin",
+      "arm": "candidate",
+      "passes": 100,
+      "units": 150,
+      "wilson_95": [
+        0.5878975668678506,
+        0.737112351676124
+      ]
+    },
+    {
+      "id": "F09-boundary-lower-bound-just-below-margin",
+      "arm": "baseline",
+      "passes": 102,
+      "units": 150,
+      "wilson_95": [
+        0.6016560026038711,
+        0.7493547094236213
+      ]
+    },
+    {
+      "id": "F09-boundary-lower-bound-just-below-margin",
+      "arm": "candidate",
+      "passes": 100,
+      "units": 150,
+      "wilson_95": [
+        0.5878975668678506,
+        0.737112351676124
+      ]
+    },
+    {
+      "id": "F10-boundary-upper-bound-just-below-margin",
+      "arm": "baseline",
+      "passes": 105,
+      "units": 150,
+      "wilson_95": [
+        0.6224201960400859,
+        0.7675917062126834
+      ]
+    },
+    {
+      "id": "F10-boundary-upper-bound-just-below-margin",
+      "arm": "candidate",
+      "passes": 83,
+      "units": 150,
+      "wilson_95": [
+        0.47343118434916653,
+        0.6305719895849053
+      ]
+    },
+    {
+      "id": "F11-boundary-upper-bound-just-above-margin",
+      "arm": "baseline",
+      "passes": 105,
+      "units": 150,
+      "wilson_95": [
+        0.6224201960400859,
+        0.7675917062126834
+      ]
+    },
+    {
+      "id": "F11-boundary-upper-bound-just-above-margin",
+      "arm": "candidate",
+      "passes": 83,
+      "units": 150,
+      "wilson_95": [
+        0.47343118434916653,
+        0.6305719895849053
+      ]
+    },
+    {
+      "id": "F12-exact-mcnemar-five-discordant-not-significant",
+      "arm": "baseline",
+      "passes": 20,
+      "units": 40,
+      "wilson_95": [
+        0.35199526933465386,
+        0.6480047306653461
+      ]
+    },
+    {
+      "id": "F12-exact-mcnemar-five-discordant-not-significant",
+      "arm": "candidate",
+      "passes": 25,
+      "units": 40,
+      "wilson_95": [
+        0.470324391373011,
+        0.7577702083276672
+      ]
+    },
+    {
+      "id": "F13-exact-mcnemar-six-discordant-significant",
+      "arm": "baseline",
+      "passes": 20,
+      "units": 40,
+      "wilson_95": [
+        0.35199526933465386,
+        0.6480047306653461
+      ]
+    },
+    {
+      "id": "F13-exact-mcnemar-six-discordant-significant",
+      "arm": "candidate",
+      "passes": 26,
+      "units": 40,
+      "wilson_95": [
+        0.495058808372577,
+        0.778654711268237
+      ]
+    },
+    {
+      "id": "F20-missingness-sensitive",
+      "arm": "baseline",
+      "passes": 136,
+      "units": 190,
+      "wilson_95": [
+        0.6478745105557385,
+        0.7751516083090141
+      ]
+    },
+    {
+      "id": "F20-missingness-sensitive",
+      "arm": "candidate",
+      "passes": 138,
+      "units": 190,
+      "wilson_95": [
+        0.6589064741400978,
+        0.7847550651570816
+      ]
+    },
+    {
+      "id": "F21-missingness-robust",
+      "arm": "baseline",
+      "passes": 154,
+      "units": 220,
+      "wilson_95": [
+        0.6364370131917407,
+        0.756698380330205
+      ]
+    },
+    {
+      "id": "F21-missingness-robust",
+      "arm": "candidate",
+      "passes": 170,
+      "units": 220,
+      "wilson_95": [
+        0.7129486840393889,
+        0.8231450343996279
+      ]
+    },
+    {
+      "id": "F22-not-applicable-on-both-arms-is-excluded",
+      "arm": "baseline",
+      "passes": 128,
+      "units": 200,
+      "wilson_95": [
+        0.5714152816600309,
+        0.7033080269543346
+      ]
+    },
+    {
+      "id": "F22-not-applicable-on-both-arms-is-excluded",
+      "arm": "candidate",
+      "passes": 150,
+      "units": 200,
+      "wilson_95": [
+        0.6856590168795417,
+        0.8049183199318249
+      ]
+    },
+    {
+      "id": "F23-repeats-noninferiority-on-declared-primary-trial",
+      "arm": "baseline",
+      "passes": 118,
+      "units": 200,
+      "wilson_95": [
+        0.5207645903369208,
+        0.6558432509151711
+      ]
+    },
+    {
+      "id": "F23-repeats-noninferiority-on-declared-primary-trial",
+      "arm": "candidate",
+      "passes": 140,
+      "units": 200,
+      "wilson_95": [
+        0.6332093162728074,
+        0.7592525531762859
+      ]
+    }
+  ],
+  "holm_exact": {
+    "id": "H01-holm-superiority-family",
+    "alpha": 0.0625,
+    "members": [
+      {
+        "wins": 6,
+        "losses": 0,
+        "pvalue": {
+          "exact": "1/64",
+          "float": 0.015625
+        }
+      },
+      {
+        "wins": 7,
+        "losses": 1,
+        "pvalue": {
+          "exact": "9/256",
+          "float": 0.03515625
+        }
+      },
+      {
+        "wins": 3,
+        "losses": 3,
+        "pvalue": {
+          "exact": "21/32",
+          "float": 0.65625
+        }
+      },
+      null
+    ],
+    "adjusted": [
+      {
+        "exact": "1/16",
+        "float": 0.0625
+      },
+      {
+        "exact": "27/256",
+        "float": 0.10546875
+      },
+      {
+        "exact": "1/1",
+        "float": 1.0
+      },
+      null
+    ],
+    "rejected": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "holm_z": {
+    "id": "H02-holm-noninferiority-family",
+    "alpha": 0.025,
+    "margin": 0.05,
+    "members": [
+      {
+        "wins": 30,
+        "losses": 8,
+        "n": 200,
+        "z_at_margin": 4.864372183358204
+      },
+      {
+        "wins": 14,
+        "losses": 10,
+        "n": 200,
+        "z_at_margin": 2.6543060320275
+      },
+      {
+        "wins": 15,
+        "losses": 15,
+        "n": 200,
+        "z_at_margin": 1.7648238920878818
+      }
+    ],
+    "thresholds": [
+      2.3939797998185104,
+      2.2414027276049464,
+      1.9599639845400536
+    ],
+    "rejected": [
+      true,
+      true,
+      false
+    ],
+    "threshold_tolerance": 1e-06
+  }
+}
