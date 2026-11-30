@@ -128,16 +128,22 @@ under [scope disclosures](#scope-disclosures) and
 
 ## Pending code items
 
-These are small, need no experiment, and were not done in this round. Each needs
-a build of the whole workspace, and the build machine was near its free-disk
-floor.
+The table above records the initial audit. Follow-through on 2026-12-01:
 
-1. B2: print the total run count on the timing-null and lagged-replay
-   aggregate lines.
-2. I1: a wall-time field in the attempt accounting record. This is a schema
-   addition and needs a version decision.
-3. K4: refuse a `--data` file whose bytes do not match its `.sha256` sidecar.
-4. N3: a published JSON Schema for the leaderboard export record.
+- B2. Terminal timing-null and lagged-replay summaries include the total run
+  count. A CLI test uses a trajectory with eight comparable runs out of sixteen.
+- K4. The trading CLI checks adjacent CSV checksum records against the bytes
+  passed to the parser. Imports without a checksum continue to use their
+  ordinary dataset identity. The [dataset docs](../data/README.md) describe the
+  optional check.
+- N3. The [leaderboard export v1 schema](../crates/sharpebench-core/schema/leaderboard-export.schema.json)
+  documents the current wire format. CI validates the frozen CLI export
+  fixture, and the CLI test still pins the emitted bytes.
+- I1. Correction to the initial audit: the attempt ledger already records
+  host-clock duration separately from retry backoff. The external entrant's
+  attempt accounting reports the total measured duration and its coverage.
+  Per-solved-case quantiles still need a definition of solving a case, a
+  retry and backoff accounting rule, and measurement coverage by case.
 
 ## Scope disclosures
 
