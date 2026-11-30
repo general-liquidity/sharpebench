@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "4f6e3bb9469bde36a162866fd50144c32bc9c6ec",
+  "generated_at_head": "735844424b5b21ead050d721e123a0baf322c676",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -500,7 +500,7 @@
     },
     {
       "path": "crates/sharpebench-cli/src/main.rs",
-      "sha256": "0c60082c2b919e5322f4105f59a0cebf048e8fec277a69d45df29a6360465a0e"
+      "sha256": "e5f7faa0745b5b33de40c8fb3eed9b6a47814661dbba12fdc68a040bfe276a23"
     },
     {
       "path": "crates/sharpebench-cli/src/regrade_cmd.rs",
@@ -508,7 +508,7 @@
     },
     {
       "path": "crates/sharpebench-cli/src/replay_diagnostics_cmd.rs",
-      "sha256": "c62f886e264699176bab4724dfaec4c3c75b653b549f8908725e4047595d24fa"
+      "sha256": "61bce89bdfd41bba0423e84a0d331ce855e00d5c35a47f543f7bdf3f4b064f99"
     },
     {
       "path": "crates/sharpebench-cli/src/rescore_cmd.rs",
@@ -620,7 +620,7 @@
     },
     {
       "path": "crates/sharpebench-cli/tests/masked_marks_cli.rs",
-      "sha256": "224f49cd5cc20d5968daa8be72aba53cb01383d8f17cae8fc6a2db0c85a326ba"
+      "sha256": "663ce30171a497a537df5d7f8809a97bbb097d6482ec06460c8bafbfb8fc24c0"
     },
     {
       "path": "crates/sharpebench-cli/tests/options_boundaries.rs",
@@ -648,7 +648,7 @@
     },
     {
       "path": "crates/sharpebench-cli/tests/replay_diagnostics_cli.rs",
-      "sha256": "efdccee757b8b7d46021d86379b618813f30248c7b4c7ef728369a95dc64dead"
+      "sha256": "a4d247811d02d38aff85c9e55352e2b5503edd0ce333a5d5bc8c5c24b2335693"
     },
     {
       "path": "crates/sharpebench-cli/tests/run_identity_cli.rs",
@@ -689,6 +689,10 @@
     {
       "path": "crates/sharpebench-core/Cargo.toml",
       "sha256": "ebd97268ad0862f3e910101f34ca495057173a98f19ce74df45459f661e3f04d"
+    },
+    {
+      "path": "crates/sharpebench-core/schema/leaderboard-export.schema.json",
+      "sha256": "4461ed4a98844294e6e2923b17b47f915bd06e25782b1f55bf8d51444aebf7bd"
     },
     {
       "path": "crates/sharpebench-core/src/allocation.rs",
@@ -2060,5 +2064,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "6687e202ee1224d7e08e6d5a233db4556e2e730641387121d85970991f04533a"
+  "source_snapshot_sha256": "ad9484e75bd2ebd82b517399f7e6822154b4dc84d1e8766185170357e190bb10"
 }
