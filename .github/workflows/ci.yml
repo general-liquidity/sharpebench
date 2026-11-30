@@ -558,6 +558,13 @@ jobs:
         run: python -m unittest scripts/test_check_citation_register.py
       - name: Every bibliography key and code credit is in the citation register
         run: python scripts/check-citation-register.py
+      # Benchmark data carries a canary so a model that reproduces it shows the
+      # data reached its training corpus. The frozen files are hash-bound, so
+      # the marker lives in a sidecar at each fixture root and in the README.
+      - name: The fixture canary check's own rules hold
+        run: python -m unittest scripts/test_check_fixture_canary.py
+      - name: Every public fixture and data directory carries the canary
+        run: python scripts/check-fixture-canary.py
       - name: Every recorded source and artifact matches the committed scope
         run: python paper/src/check-provenance.py
 

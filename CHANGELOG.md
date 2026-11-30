@@ -13,6 +13,10 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Added
+
+- data, ci: a canary marker beside every public fixture and data file. Each directory that holds frozen datasets, golden boards, test fixtures, arena windows or evidence records carries a `CANARY.txt` with the do-not-train line and a GUID derived the way `sharpebench_attest::canary` derives one, and the README carries the same line. `scripts/check-fixture-canary.py` discovers fixture roots from the tracked files, so a new `fixtures` or `golden` directory without the sidecar fails CI. The marker is beside the frozen files and not inside them, because writing it into a hash-bound file would change that file's identity; no dataset, golden or evidence byte moves.
+
 ## [0.29.1] - 2026-11-12
 
 ### Fixed
