@@ -274,14 +274,15 @@ Replay diagnostics (rank-neutral: the gate and the rank never read them)"
                 entrant_mean_sharpe,
                 reference,
             } => println!(
-                "  across {runs} runs: mean Sharpe {entrant_mean_sharpe:.4} sits at percentile {:.3} ({}) of {} draws (reference mean {:.4})",
+                "  across {runs} of {} runs: mean Sharpe {entrant_mean_sharpe:.4} sits at percentile {:.3} ({}) of {} draws (reference mean {:.4})",
+                report.runs.len(),
                 reference.percentile,
                 resolution(reference),
                 reference.draws,
                 reference.reference_mean_sharpe
             ),
             TimingNullAggregate::Unavailable { reason: why } => {
-                println!("  across runs: unavailable, {}", reason(*why))
+                println!("  across 0 of {} runs: unavailable, {}", report.runs.len(), reason(*why))
             }
         }
     }
@@ -313,7 +314,10 @@ Replay diagnostics (rank-neutral: the gate and the rank never read them)"
                 undelayed,
                 lagged,
             } => {
-                println!("  across {runs} runs and {compared_bars} compared bars:");
+                println!(
+                    "  across {runs} of {} runs and {compared_bars} compared bars:",
+                    report.runs.len()
+                );
                 println!(
                     "  {:>9}  {:>11}  {:>11}  {:>16}",
                     "lag", "mean SR", "mean return", "Sharpe change"
@@ -333,7 +337,10 @@ Replay diagnostics (rank-neutral: the gate and the rank never read them)"
                 }
             }
             LaggedAggregate::Unavailable { .. } => {
-                println!("  across runs: unavailable, no run has comparable rows")
+                println!(
+                    "  across 0 of {} runs: unavailable, no run has comparable rows",
+                    report.runs.len()
+                )
             }
         }
     }

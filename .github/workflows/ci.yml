@@ -523,6 +523,10 @@ jobs:
         run: |
           python scripts/check-ci-policy.py --self-test
           python scripts/check-ci-policy.py
+      - name: Leaderboard export schema matches the CLI golden
+        run: |
+          python -m pip install "jsonschema==4.23.0"
+          python -m unittest scripts/test_leaderboard_export_schema.py
       - name: Sweep coverage requires the declared grid, not row count
         run: python -m unittest paper/src/test_sweep_grid.py
       # Here rather than in `llm-shim`, which pins the Anthropic SDK for the

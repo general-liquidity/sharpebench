@@ -44,7 +44,10 @@ them out of process listings. Usage errors exit 2.
 
 ## The record
 
-The JSON record has the schema `sharpebench.leaderboard-export.v1`:
+The JSON record uses `sharpebench.leaderboard-export.v1`. Its
+[JSON Schema](https://github.com/general-liquidity/sharpebench/blob/main/crates/sharpebench-core/schema/leaderboard-export.schema.json)
+validates the record's shape. Use the signed board verification above to
+verify the evidence behind the export.
 
 | Field | What it holds |
 |---|---|
