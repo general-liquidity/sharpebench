@@ -26,7 +26,7 @@ pub mod transport;
 pub mod windows;
 
 pub use agent::{Agent, BuyAndHold, HoldAgent, Momentum, RandomAgent, TeamAgent};
-pub use blinding::{iso_year, parse_iso_day, BlindingLevel, DateShiftError};
+pub use blinding::{iso_year, parse_iso_day, AliasSeed, BlindingLevel, DateShiftError};
 pub use contamination::{
     build_twin, run_shape_probe, shape_probe, window_sharpe, PairedScore, ProbeConfig, ProbeError,
     SegmentStats, ShapeProbeReport, ShapeProbeRun, ShapeProbeUnavailable, ShapeWindow, TwinArm,
