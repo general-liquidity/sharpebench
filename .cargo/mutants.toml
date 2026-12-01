@@ -132,6 +132,22 @@ exclude_re = [
     # either half holds it, and the 100 halvings leave both brackets within f64
     # spacing of the root, so the Clopper-Pearson bound is the same.
     '^crates/sharpebench-core/src/fast_signals\.rs:531:19: replace > with >= in bisect_decreasing$',
+
+    # Equivalent mutants in paired_binary.rs (the exact McNemar arithmetic).
+    # Each `|` joins two operands whose set bits are disjoint, so `^` gives the
+    # same word; the one comparison is decided by a bit that is already set.
+    # div_small 171:45: `remainder << 32` has its low 32 bits clear, the limb only those.
+    '^crates/sharpebench-stats/src/paired_binary\.rs:171:45: replace \| with \^ in Natural::div_small$',
+    # shl 192:42: `limb << rem` has its low `rem` bits clear; `carry` lives only there.
+    '^crates/sharpebench-stats/src/paired_binary\.rs:192:42: replace \| with \^ in Natural::shl$',
+    # shr 213:28: `low` fills the low 32 - rem bits, `high` only the top rem bits.
+    '^crates/sharpebench-stats/src/paired_binary\.rs:213:28: replace \| with \^ in Natural::shr$',
+    # low_u64 223:13: the low limb fills bits 0..32, the shifted high limb bits 32..64.
+    '^crates/sharpebench-stats/src/paired_binary\.rs:223:13: replace \| with \^ in Natural::low_u64$',
+    # to_f64 324:48: at trailing_zeros == dropped the lowest kept bit is 1, so `top |= 1` changes nothing.
+    '^crates/sharpebench-stats/src/paired_binary\.rs:325:48: replace < with <= in ExactProbability::to_f64$',
+    # is_below 336:49: the masked mantissa has bit 52 clear, the implicit bit only bit 52.
+    '^crates/sharpebench-stats/src/paired_binary\.rs:337:49: replace \| with \^ in ExactProbability::is_below$',
 ]
 
 # Timeouts. The default is 1.5x the baseline test time with a 20 second floor,
