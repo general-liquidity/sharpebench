@@ -57,7 +57,8 @@ fn every_spelling_of_95_percent_gives_the_same_bits() {
 #[test]
 fn other_levels_take_the_quantile_of_the_published_normal() {
     // Reference quantiles from an exact inverse normal; the frozen Acklam
-    // approximation agrees to about 1e-9.
+    // approximation, anchored to the exact 95% quantile, agrees to about 1e-9.
+    let anchor = WilsonConfidence::NINETY_FIVE.z() / norm_ppf(0.975);
     for (value, reference) in [
         (0.85, 1.439_531_470_938_456_3),
         (0.90, 1.644_853_626_951_472_2),
@@ -66,7 +67,11 @@ fn other_levels_take_the_quantile_of_the_published_normal() {
     ] {
         let confidence = level(value);
         assert_eq!(confidence.level(), value);
-        assert_eq!(confidence.z(), norm_ppf(0.5 + value / 2.0), "{value}");
+        assert_eq!(
+            confidence.z(),
+            norm_ppf(0.5 + value / 2.0) * anchor,
+            "{value}"
+        );
         assert!(
             (confidence.z() - reference).abs() < 1e-8,
             "{value}: {}",
@@ -111,6 +116,78 @@ fn a_higher_level_never_narrows_the_interval() {
             let narrow = wilson_interval(hits, total, level(0.85)).expect("valid counts");
             let wide = wilson_interval_95(hits, total).expect("valid counts");
             assert!(narrow.lower > wide.lower && narrow.upper < wide.upper);
+        }
+    }
+}
+
+/// The level `steps` doubles away from 0.95 (negative steps go down).
+fn ulps_from_95(steps: i64) -> f64 {
+    f64::from_bits((0.95f64.to_bits() as i64 + steps) as u64)
+}
+
+#[test]
+fn the_quantile_joins_the_95_constant_from_both_sides() {
+    let at = WilsonConfidence::NINETY_FIVE.z();
+    for steps in 1..=64 {
+        let below = level(ulps_from_95(-steps)).z();
+        let above = level(ulps_from_95(steps)).z();
+        // Monotone across the join: no level under 0.95 asks for a wider
+        // interval than 95%, and none over it for a narrower one.
+        assert!(below <= at, "-{steps} ulps: {below:e} > {at:e}");
+        assert!(above >= at, "+{steps} ulps: {above:e} < {at:e}");
+        // Continuous: the frozen approximation's rounding noise here is under
+        // 1e-12; the gap between Acklam and the exact quantile is 1.6e-9.
+        assert!(at - below < 1e-11, "-{steps} ulps: gap {:e}", at - below);
+        assert!(above - at < 1e-11, "+{steps} ulps: gap {:e}", above - at);
+    }
+}
+
+#[test]
+fn the_interval_does_not_jump_at_95_percent() {
+    let at = wilson_interval_95(7, 13).expect("valid counts");
+    let below = wilson_interval(7, 13, level(ulps_from_95(-1))).expect("valid counts");
+    let above = wilson_interval(7, 13, level(ulps_from_95(1))).expect("valid counts");
+    assert!(below.lower >= at.lower && below.upper <= at.upper);
+    assert!(above.lower <= at.lower && above.upper >= at.upper);
+    assert!((above.upper - below.upper).abs() < 1e-11);
+    assert!((above.lower - below.lower).abs() < 1e-11);
+}
+
+#[test]
+fn the_quantile_rises_with_the_level_on_a_fine_grid() {
+    // A step of 1e-8 in level moves the quantile by about 8e-8 here, far
+    // above the approximation's rounding noise, so any fall is a defect.
+    let mut previous = 0.0;
+    let mut value = 0.940;
+    // inv: previous is the quantile at the last level visited.
+    // term: value rises by 1e-8 to 0.960.
+    while value < 0.960 {
+        let z = level(value).z();
+        assert!(z > previous, "{value}: {z:e} after {previous:e}");
+        previous = z;
+        value += 1e-8;
+    }
+}
+
+#[test]
+fn bounds_at_zero_and_all_hits_are_exact_and_ordered() {
+    // The true bound is 0 with no hit and 1 with every trial a hit; the
+    // formula leaves rounding residue there (the frozen 95% interval keeps
+    // its own, 1.1e-17 for 0 of 20).
+    for total in 1usize..=60 {
+        let at_95 = wilson_interval_95(0, total).expect("valid counts");
+        let full_95 = wilson_interval_95(total, total).expect("valid counts");
+        for value in [0.9, 0.99] {
+            let none = wilson_interval(0, total, level(value)).expect("valid counts");
+            let all = wilson_interval(total, total, level(value)).expect("valid counts");
+            if value > 0.95 {
+                assert_eq!(none.lower, 0.0, "{value} 0/{total}");
+                assert_eq!(all.upper, 1.0, "{value} {total}/{total}");
+            } else {
+                // Below 95%: no wider than the frozen 95% interval.
+                assert_eq!(none.lower, at_95.lower, "{value} 0/{total}");
+                assert_eq!(all.upper, full_95.upper, "{value} {total}/{total}");
+            }
         }
     }
 }

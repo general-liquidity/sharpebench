@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "770edab405c32b418452669ee8fee47be933fd5b",
+  "generated_at_head": "d6bff51b5b17469e59cbd349a6ea72512c71e853",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -1071,6 +1071,10 @@
       "sha256": "cfdceef910ca5466c788da68379980b45264eebfcdb84a2e7564320f53f93bb5"
     },
     {
+      "path": "crates/sharpebench-harness/src/case_families.rs",
+      "sha256": "a9948a5ae0be9e9d50c0435413936fc0ebdda7550ad0fdbb15d9ebe8545cd344"
+    },
+    {
       "path": "crates/sharpebench-harness/src/checkpoint.rs",
       "sha256": "9d45a7e14528fb808024af2d15e972e77b0de0a4fc070eeac4c79faac454ae25"
     },
@@ -1128,7 +1132,7 @@
     },
     {
       "path": "crates/sharpebench-harness/src/lib.rs",
-      "sha256": "186d6d9ea14585e8fa1b5a0a9f38ef132fe42a14344fd06e32abb66d818e0f99"
+      "sha256": "073980082a9ffebfc6cc3d58b51c3bfcade45e4cc1723a654d4fcc819af9e04b"
     },
     {
       "path": "crates/sharpebench-harness/src/perturb.rs",
@@ -1157,6 +1161,10 @@
     {
       "path": "crates/sharpebench-harness/tests/attempt_ledger_preserves_failed_cost.rs",
       "sha256": "c56dbc646a971a49492e87b353584436f6574f8cd6cc0de12fda6cd5fa63c034"
+    },
+    {
+      "path": "crates/sharpebench-harness/tests/case_families.rs",
+      "sha256": "32fe513d15ce2ea9384b5e16fee05c6cf7dd4d1e9a32e831067f3c1825e69811"
     },
     {
       "path": "crates/sharpebench-harness/tests/dispersion_vote_columns.rs",
@@ -1232,11 +1240,7 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/Cargo.toml",
-      "sha256": "dddd6524f619f885f95580842f1b328bd68e638c7714791aea75c45dc60ac1ca"
-    },
-    {
-      "path": "crates/sharpebench-joint-gate/src/bin/exploit_registry.rs",
-      "sha256": "c3116ed57bc0fe4c8b44b4eade259dabb91467b046d5a1ccd964987f4bb09190"
+      "sha256": "762ad8c350fce051ab701dca432173e01c107a6260c00e850110c8f6c7085552"
     },
     {
       "path": "crates/sharpebench-joint-gate/src/bin/joint_gate_study.rs",
@@ -1284,7 +1288,7 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/tests/exploit_registry.rs",
-      "sha256": "1aa7dc1c402b8dceb7f39eb07665c3710740d58e109f1853288cdd9775c6db18"
+      "sha256": "c8af9c1b88681fe5c9a14c813a2b46bf6c60cd262639905c02bd51a8656e4e86"
     },
     {
       "path": "crates/sharpebench-joint-gate/tests/producer.rs",
@@ -1528,7 +1532,7 @@
     },
     {
       "path": "crates/sharpebench-stats/src/agreement.rs",
-      "sha256": "32e988b61ac51adf34525589ae3b7e408c2f733c718802a168153cc2c0042d93"
+      "sha256": "f4ff4c75219dbbcdd735e409673cf6a6823f8f099726766b6a25ca21406c3d48"
     },
     {
       "path": "crates/sharpebench-stats/src/deflated_sharpe.rs",
@@ -1556,7 +1560,7 @@
     },
     {
       "path": "crates/sharpebench-stats/src/lib.rs",
-      "sha256": "6086a2fddaed13434ca2d8a91435ee227fee50d3f243013aaec61ac2b102ce1e"
+      "sha256": "26b0be8b0fe3af9e356b33cdc1c8d36a76d41e0516e899cbc610f885fffc1a7b"
     },
     {
       "path": "crates/sharpebench-stats/src/moment_credit.rs",
@@ -1576,7 +1580,7 @@
     },
     {
       "path": "crates/sharpebench-stats/src/paired_binary.rs",
-      "sha256": "52ec718ea937ff1d389d8e43268a7011bf61589db7cca1d95a529a8ea6ac2040"
+      "sha256": "3aea1b542ae5fa9f00c9c862fcc8030f0f033f5a3e4337cf7ccc23692ec4aaa4"
     },
     {
       "path": "crates/sharpebench-stats/src/paired_randomization.rs",
@@ -1664,7 +1668,7 @@
     },
     {
       "path": "crates/sharpebench-stats/tests/wilson_confidence_boundaries.rs",
-      "sha256": "52af01fd1844c1af8f44f4df43989c4ece071af9ea63181ddfcb7443fec955dd"
+      "sha256": "fda6a81fc31b1b5cdb659bd0ba1e3a0f69684d358c135e41e73c2b5e46e3c5b7"
     },
     {
       "path": "crates/sharpebench-study/Cargo.toml",
@@ -2076,5 +2080,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "1a37b4cb8cc6ff2b29182c3de104f88017fb972b6f680b888d4637756ed26e59"
+  "source_snapshot_sha256": "c8c938cd6a409cd3e3927f341d1a8af828525df75a355010a718f3afd178f639"
 }
