@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "84c9c0553abf20ad2fe584da072974717b591e5f",
+  "generated_at_head": "7ba4afaf30bdd8f1e9b9b37fa6ef6e4beceb9271",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -1228,15 +1228,11 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/Cargo.toml",
-      "sha256": "2fe68ce86971475c75d892a4ef088e55eccd5ba328ff1467ef5b0d9ffd2c63b6"
+      "sha256": "762ad8c350fce051ab701dca432173e01c107a6260c00e850110c8f6c7085552"
     },
     {
       "path": "crates/sharpebench-joint-gate/src/bin/joint_gate_study.rs",
       "sha256": "b59160f733f67f6ece1afbb2b7d776c811f87b743d538d301b2eab296ad56d2f"
-    },
-    {
-      "path": "crates/sharpebench-joint-gate/src/bin/power_ladder.rs",
-      "sha256": "8525ff3bdf72b478836f14f01d46251fcd998d946c60ad2c7a3e824bc1fc3835"
     },
     {
       "path": "crates/sharpebench-joint-gate/src/campaign.rs",
@@ -1251,6 +1247,10 @@
       "sha256": "c9e0a49d66353f7eaa6000af78df1fa4dc9c7d9c90e9e0867fd005be0efa7933"
     },
     {
+      "path": "crates/sharpebench-joint-gate/src/exploits.rs",
+      "sha256": "540834f7a4929b807ad9598be5ad1eb23415a322831b81199a8da412dfe3e726"
+    },
+    {
       "path": "crates/sharpebench-joint-gate/src/fields.rs",
       "sha256": "3283a6beab0c5ba9d4e811740cc0dc9af1dd511f2bbb38f592d7307799ba37d8"
     },
@@ -1260,11 +1260,7 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/src/lib.rs",
-      "sha256": "b74b26a070df2e8be6669d21cabd9f54ac5eb9f093f546a3f55259fd322c98d1"
-    },
-    {
-      "path": "crates/sharpebench-joint-gate/src/power_ladder.rs",
-      "sha256": "9aa9276be5028a246f8001d724c09efb994b249357767cb2179bd34bcf8b0222"
+      "sha256": "1e01fae5a741d6eda4c3040941ffbaf76dc8c0c3cb88659844df32004a3a88fd"
     },
     {
       "path": "crates/sharpebench-joint-gate/src/prevalence.rs",
@@ -1279,8 +1275,8 @@
       "sha256": "42a3327f65151e97533755a80b378cb9f242538f059321676b5e250b894c2bba"
     },
     {
-      "path": "crates/sharpebench-joint-gate/tests/power_ladder.rs",
-      "sha256": "f06805f844d1fc0b7b55fcefd9bce0617b97aaeb6f782199d21192ff87bfe3d5"
+      "path": "crates/sharpebench-joint-gate/tests/exploit_registry.rs",
+      "sha256": "c8af9c1b88681fe5c9a14c813a2b46bf6c60cd262639905c02bd51a8656e4e86"
     },
     {
       "path": "crates/sharpebench-joint-gate/tests/producer.rs",
@@ -2072,5 +2068,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "35e9b54a4c13d1e793891e4f6d8df2c6927078f4ca883c8e36135fc30786b07d"
+  "source_snapshot_sha256": "88fc242f74af36938e58efa5e2d29965a48e060d0f5512d1dc528319a6fbaccb"
 }
