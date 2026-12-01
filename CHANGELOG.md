@@ -17,6 +17,10 @@ and links the commits it was built from.
 
 - stats: `wilson_interval(hits, total, confidence)` takes a declared two-sided level through `WilsonConfidence::new(level)`, which refuses a level outside (0, 1) or one whose normal quantile is not finite and positive. Levels other than 95% take the quantile from the frozen `norm_ppf`. `wilson_interval_95` is unchanged: its v0.29.1 bits are pinned in `tests/wilson_confidence_boundaries.rs`, and `WilsonConfidence::new(0.95)` returns `WilsonConfidence::NINETY_FIVE`, which carries the same exact quantile, so both spellings of a 95% interval agree bit for bit.
 
+### Documentation
+
+- docs: `docs/CONSTRUCT.md` is a one-page construct statement. It names the question the kernel answers, the statistic that reads each subskill, the one decision a board informs, what a score must not be read as, what is not measured, and the known limitations, each with the page or source file that holds the full statement. The README and the documentation map link it. No code, score or schema changes.
+
 ### Security
 
 - deps: `curve25519-dalek` 5.0.0 to 5.1.0 in `Cargo.lock` for RUSTSEC-2026-0620 (scalar multiplication on the AVX-512 backend). The workspace does not enable that backend; the bump clears the `cargo deny` advisory gate.
@@ -838,6 +842,7 @@ The six scorer stages that answer the `grader-search` admissions. Stages 1, 2 an
 - paper: the relative-mandate evidence log is committed beside its records ([c667b5e](https://github.com/general-liquidity/sharpebench/commit/c667b5e)).
 
 ## [0.7.0] - 2026-08-24
+
 ### Added
 - core: `rank` collapses near-clone entries before measuring `trials_sr_std` (`dedup_clones_for_measured_sr_std`, default on): pooled streams whose absolute cosine meets a dedicated clone-collapse constant (0.995, distinct from the rediscovery screen's 0.97; sock puppets sit at 0.99999 or above while honest long-only agents on small universes reach 0.990) form connected-component clusters that vote once with their median Sharpe, both in the dispersion estimate and in the five-agent measurement floor. Clones stay scored and on the board. The ninth self-audit case is now a defense: with the collapse off, 200 sock puppets shrink a seven-agent honest field's dispersion from 0.3258 to 0.0559 and lift a borderline agent's DSR from 0.0000 to 0.9756; with it on the field measures 0.3018, the agent stays at 0.0000 and refused, the regression test asserts both halves, and a harness test rebuilds every committed evidence field and asserts zero merges at the collapse constant. `sharpebench audit` reports nine defended attacks and no known gaps ([338a68c](https://github.com/general-liquidity/sharpebench/commit/338a68c)).
 - core, cli, py: opt-in `PassMode::RelativeToBenchmark`, a per-run reliability verdict on the excess return over the same-window, same-seed run of a named benchmark agent in the same field (`benchmark_agent_id`, default `buy-and-hold`). A zero-excess series fails, a missing or misaligned benchmark cell fails; every other gate is unchanged and the golden fixtures are byte-identical under the default. Selected with `sharpebench run|score --pass-mode relative-to-benchmark [--benchmark-agent <id>]`, `ScoreConfig::relative_to_benchmark(id)`, or `relative_to_benchmark_config(id)`; `per_run_passes` exposes the per-run vector ([338a68c](https://github.com/general-liquidity/sharpebench/commit/338a68c)).
