@@ -13,6 +13,10 @@ and links the commits it was built from.
 
 ## [Unreleased]
 
+### Documentation
+
+- README and book: the pass^k count is labelled a pass rate, not a win rate, where it is reported (README, pass^k reliability, How to read a row, Leaderboard export). It counts runs that cleared the per-run Probabilistic Sharpe bar, not profitable trades or contests won. Prose only: the generated `leaderboard.md` and every golden output are unchanged.
+
 ### Tests
 
 - joint-gate: a frozen exploit registry, `sharpebench_joint_gate::exploits` (`sharpebench.exploit-registry.v1`, content version 1). Twelve rows each name an exploit, whether it is a leak, a statistical trick or a fabrication, the release and change that closed or mitigated it, and the typed verdict it must keep: constant, window-constant, never-losing and no-observed-risk tracks, optional stopping, martingale doubling, pyramiding, serial correlation, a single lucky run, the constant-window griefer, the hindsight oracle (the canary) and a forged capture. `tests/exploit_registry.rs` runs every row and requires it to be live first: a finite track that exercises its trick, judged from the track and, where computable, from every gate but the closing defence admitting it. A row that is not live reads `no_power`, never held. The martingale, pyramiding and serial-correlation rows freeze refused seeds of classes the 0.29.0 stages only mitigate, and say how many seeds of each are still admitted. No scoring change and no output byte moves.
