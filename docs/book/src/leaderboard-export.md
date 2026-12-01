@@ -97,6 +97,11 @@ and reasons. A figure that does not exist prints `unavailable` on a scored row
 and `-` on a refusal. Pipes and backslashes in signed text are escaped and
 control characters become spaces, so an agent id cannot break the table.
 
+The pass^k column is a pass rate, not a win rate: `failed 1/2` means one of two
+required runs cleared the per-run Probabilistic Sharpe bar. It does not count
+profitable trades or contests won. The generated `leaderboard.md` does not print
+this sentence, so a reader of the table alone should be pointed here.
+
 ## Determinism
 
 The same signed boards give the same bytes on every run and platform. Rows keep
