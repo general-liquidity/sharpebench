@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "26eaee408cf3296299ed9118eb1f7776d03856c1",
+  "generated_at_head": "54e57beb6d2267e6f179b5b1493019bae01f8d3f",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -885,6 +885,10 @@
     {
       "path": "crates/sharpebench-core/tests/dispersion_vote_fence.rs",
       "sha256": "ff3d78441513d35f3e485048dc6d4fc5ec5aaeb45950f6459b14750f2e709d74"
+    },
+    {
+      "path": "crates/sharpebench-core/tests/floor_rows.rs",
+      "sha256": "f3f7df443b1ff36f54394e2d5687c5ceaa897ec0f86d8e960c76206135532283"
     },
     {
       "path": "crates/sharpebench-core/tests/forecast_contract_digest_versions.rs",
@@ -2020,5 +2024,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "91d2f2dbdaf837fec38702b247a84a4964d8d4e30b8a091355b9cf4149cf9506"
+  "source_snapshot_sha256": "6fc47b7891deebe0c4e573d47231237ab7a6ba97d619b4a2347b28b2e6fb06a6"
 }
