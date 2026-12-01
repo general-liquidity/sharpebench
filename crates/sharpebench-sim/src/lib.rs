@@ -41,15 +41,16 @@ pub use external::{
     AGENT_ENV_PASSTHROUGH, AGENT_ENV_SECRET,
 };
 pub use identifiability::{
-    ask_identity, identifiability_probe, identity_reply_from_wire, ArmRates, AskError, ChanceRates,
+    ask_identity, episode_context_probe, identifiability_probe, identity_reply_from_wire, ArmRates,
+    AskError, ChanceRates, ContextRung, EpisodeContextReport, EpisodeContextUnavailable,
     IdentifiabilityConfig, IdentifiabilityReport, IdentifiabilityUnavailable, IdentityAnswer,
     IdentityQuestion, IdentityReply, IDENTITY_ANSWER_SCHEMA, IDENTITY_QUESTION_SCHEMA,
 };
 pub use marks::{MarkSheet, MarkTiming, MarkTimingError, SymbolMark, MARK_SHEET_SCHEMA};
 pub use presentation::{
-    presentation_report, presentation_suite, record_run, ArmRequest, ArmRun, Presentation,
-    PresentationComparison, PresentationPair, PresentationReport, PresentationSuite, SuiteError,
-    SuiteSpec, BLINDING_LEVELS,
+    names_only_view, presentation_report, presentation_suite, record_run, ArmRequest, ArmRun,
+    NamesOnlyComparison, Presentation, PresentationComparison, PresentationPair,
+    PresentationReport, PresentationSuite, SuiteError, SuiteSpec, BLINDING_LEVELS,
 };
 pub use sizing_response::{
     exposure_volatility_pairs, sizing_response, ExposurePair, PairCensus, QuintileMedians,
