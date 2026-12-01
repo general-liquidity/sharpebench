@@ -292,9 +292,21 @@ impl ExactProbability {
         }
     }
 
-    /// `k` times this value, in lowest terms. Not capped at 1.
-    pub fn times(&self, k: u32) -> Self {
-        Self::reduced(self.numerator.mul_small(k), self.exponent)
+    /// `k` times this value, in lowest terms.
+    ///
+    /// Refused with [`ProbabilityAboveOne`] when the product exceeds 1: an
+    /// integer multiple of a probability is not a probability, and this type
+    /// holds only values in `[0, 1]`. A caller whose formula caps at 1, such
+    /// as Holm's `min(1, ...)`, applies the cap itself on the refusal.
+    pub fn times(&self, k: u32) -> Result<Self, ProbabilityAboveOne> {
+        let product = Self::reduced(self.numerator.mul_small(k), self.exponent);
+        if product > Self::one() {
+            return Err(ProbabilityAboveOne {
+                factor: k,
+                value: product.to_wire(),
+            });
+        }
+        Ok(product)
     }
 
     /// The base-2 logarithm of the reduced denominator.
@@ -365,6 +377,27 @@ impl fmt::Display for ExactProbability {
         f.write_str(&self.to_wire())
     }
 }
+
+/// [`ExactProbability::times`] was refused: the product exceeds 1.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProbabilityAboveOne {
+    /// The factor offered.
+    pub factor: u32,
+    /// The exact product, in the wire form `"numerator/denominator"`.
+    pub value: String,
+}
+
+impl fmt::Display for ProbabilityAboveOne {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} times the probability is {}, above 1",
+            self.factor, self.value
+        )
+    }
+}
+
+impl std::error::Error for ProbabilityAboveOne {}
 
 /// The discordant count exceeds [`MAX_EXACT_DISCORDANT`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -570,12 +603,15 @@ pub fn holm_exact(pvalues: &[Option<ExactProbability>], alpha: Alpha) -> HolmExa
     // true exactly while every earlier member was accepted.
     // term: one step per available member.
     for (rank, (index, p)) in order.into_iter().enumerate() {
-        let scaled = p.times((family - rank) as u32);
-        let raised = match prior {
+        // Holm's min(1, ...) applied to the scaled value: prior is already at
+        // most 1, so min(1, max(prior, scaled)) = max(prior, min(1, scaled)).
+        let scaled = p
+            .times((family - rank) as u32)
+            .unwrap_or_else(|_| ExactProbability::one());
+        let value = match prior {
             Some(prior) => prior.max(scaled),
             None => scaled,
         };
-        let value = raised.min(ExactProbability::one());
         open = open && value.is_below(alpha);
         rejected[index] = open;
         adjusted[index] = Some(value.clone());
@@ -934,12 +970,50 @@ mod tests {
     #[test]
     fn times_scales_and_reduces() {
         let value = p(6, 0); // 1/64
-        assert_eq!(value.times(4).to_wire(), "1/16");
-        assert_eq!(value.times(3).to_wire(), "3/64");
-        assert_eq!(value.times(64), ExactProbability::one());
-        assert_eq!(value.times(0).to_wire(), "0/1");
-        assert_eq!(value.times(0).to_f64(), 0.0);
-        assert!(value.times(65) > ExactProbability::one());
+        let times = |k| value.times(k).expect("at most 1");
+        assert_eq!(times(4).to_wire(), "1/16");
+        assert_eq!(times(3).to_wire(), "3/64");
+        assert_eq!(times(64), ExactProbability::one());
+        assert_eq!(times(0).to_wire(), "0/1");
+        assert_eq!(times(0).to_f64(), 0.0);
+        let refused = value.times(65).expect_err("above 1");
+        assert_eq!(
+            refused,
+            ProbabilityAboveOne {
+                factor: 65,
+                value: "65/64".to_string(),
+            }
+        );
+        assert_eq!(
+            refused.to_string(),
+            "65 times the probability is 65/64, above 1"
+        );
+    }
+
+    #[test]
+    fn scaling_never_leaves_the_unit_interval() {
+        // A tail with no win is exactly 1, so any k above 1 would leave the
+        // interval; larger tails cross 1 at k = 2^exponent / numerator.
+        for wins in 0u32..12 {
+            for losses in 0u32..12 {
+                let value = p(wins, losses);
+                for k in 0u32..=4100 {
+                    let exact =
+                        ExactProbability::reduced(value.numerator.mul_small(k), value.exponent);
+                    match value.times(k) {
+                        Ok(product) => {
+                            assert_eq!(product, exact, "{wins} {losses} {k}");
+                            assert!(product <= ExactProbability::one());
+                        }
+                        Err(refused) => {
+                            assert!(exact > ExactProbability::one(), "{wins} {losses} {k}");
+                            assert_eq!(refused.factor, k);
+                            assert_eq!(refused.value, exact.to_wire());
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -1201,7 +1275,7 @@ mod tests {
             Some("1/32".to_string())
         );
         // Raw 1/64 and 3/128 with K = 3 (one withheld): 3/64, then max(2 x 3/128, 3/64).
-        let family = [Some(p(6, 0)), None, Some(p(7, 0).times(3))];
+        let family = [Some(p(6, 0)), None, Some(p(7, 0).times(3).expect("3/128"))];
         let result = holm_exact(&family, alpha(0.2));
         assert_eq!(
             result.adjusted[2].as_ref().map(ExactProbability::to_wire),

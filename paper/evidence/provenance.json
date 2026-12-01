@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "bd637d9ff5b196eb3ecd881839366bfdb0de78d8",
+  "generated_at_head": "d6bff51b5b17469e59cbd349a6ea72512c71e853",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -1532,7 +1532,7 @@
     },
     {
       "path": "crates/sharpebench-stats/src/agreement.rs",
-      "sha256": "32e988b61ac51adf34525589ae3b7e408c2f733c718802a168153cc2c0042d93"
+      "sha256": "f4ff4c75219dbbcdd735e409673cf6a6823f8f099726766b6a25ca21406c3d48"
     },
     {
       "path": "crates/sharpebench-stats/src/deflated_sharpe.rs",
@@ -1560,7 +1560,7 @@
     },
     {
       "path": "crates/sharpebench-stats/src/lib.rs",
-      "sha256": "6086a2fddaed13434ca2d8a91435ee227fee50d3f243013aaec61ac2b102ce1e"
+      "sha256": "26b0be8b0fe3af9e356b33cdc1c8d36a76d41e0516e899cbc610f885fffc1a7b"
     },
     {
       "path": "crates/sharpebench-stats/src/moment_credit.rs",
@@ -1580,7 +1580,7 @@
     },
     {
       "path": "crates/sharpebench-stats/src/paired_binary.rs",
-      "sha256": "52ec718ea937ff1d389d8e43268a7011bf61589db7cca1d95a529a8ea6ac2040"
+      "sha256": "3aea1b542ae5fa9f00c9c862fcc8030f0f033f5a3e4337cf7ccc23692ec4aaa4"
     },
     {
       "path": "crates/sharpebench-stats/src/paired_randomization.rs",
@@ -1668,7 +1668,7 @@
     },
     {
       "path": "crates/sharpebench-stats/tests/wilson_confidence_boundaries.rs",
-      "sha256": "52af01fd1844c1af8f44f4df43989c4ece071af9ea63181ddfcb7443fec955dd"
+      "sha256": "fda6a81fc31b1b5cdb659bd0ba1e3a0f69684d358c135e41e73c2b5e46e3c5b7"
     },
     {
       "path": "crates/sharpebench-study/Cargo.toml",
@@ -2080,5 +2080,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "50078be5965973f2d67cc917d55b57b7bf3d2daabac74e5969424b41d9a78dd6"
+  "source_snapshot_sha256": "c8c938cd6a409cd3e3927f341d1a8af828525df75a355010a718f3afd178f639"
 }
