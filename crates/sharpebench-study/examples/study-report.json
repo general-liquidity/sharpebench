@@ -1,0 +1,27 @@
+{
+  "schema_version": "sharpebench.study-report.v1",
+  "protocol_id": "fixture-eligibility-gate",
+  "protocol_version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "tier": "development_calibration",
+  "estimand": "per_entry",
+  "planned_runs": 500,
+  "precision": {
+    "realized_runs": 500,
+    "observed_events": 20,
+    "confidence_level": "ninety_five",
+    "interval": {
+      "lower": 0.02604079738977726,
+      "upper": 0.060973595834850805
+    }
+  },
+  "claims": [
+    {
+      "claim": "C1",
+      "status": "supported"
+    }
+  ]
+}

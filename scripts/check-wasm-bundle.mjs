@@ -184,6 +184,13 @@ function battery() {
     '{"n_trials":500,"trials_sr_std":0.5,"dsr_bar":0.95,"per_run_psr_bar":0.9,"alpha":0.05,"bootstrap_seed":7,"n_boot":99,"block_prob":0.1}',
   ]);
   push("score_agent(unknown field)", "score_agent", ['{"agent_id":"x","runs":[],"nope":1}', ""]);
+  const costInputs = [
+    ["score_agent(measured zero cost)", { returns: RETURNS, cost: 0.0, cost_reporting: "measured" }],
+    ["score_agent(missing measured cost)", { returns: RETURNS, cost_reporting: "measured" }],
+  ];
+  for (const [label, run] of costInputs) {
+    push(label, "score_agent", [JSON.stringify({ agent_id: "cost-test", runs: [run] }), ""]);
+  }
 
   for (const config of [
     '{"n_trials":1}',
@@ -401,6 +408,18 @@ try {
     if (!reached) unreached.push("score(measured field) no longer scores a measured board with its disclosure");
   } catch (e) {
     unreached.push(`score(measured field) did not return a board: ${e && e.message ? e.message : String(e)}`);
+  }
+  try {
+    const measured = JSON.parse(after.answers.get("score_agent(measured zero cost)"));
+    if (measured.cost !== 0 || measured.cost_coverage !== "measured") {
+      unreached.push("score_agent(measured zero cost) did not return a measured zero");
+    }
+    const missing = JSON.parse(after.answers.get("score_agent(missing measured cost)"));
+    if (typeof missing.error !== "string" || !missing.error.includes("missing field `cost`")) {
+      unreached.push("score_agent(missing measured cost) did not refuse the missing value");
+    }
+  } catch (e) {
+    unreached.push(`the cost probes did not return JSON: ${e && e.message ? e.message : String(e)}`);
   }
   const divergent = [...after.answers.keys()].filter(
     (label) => before.answers.get(label) !== after.answers.get(label),

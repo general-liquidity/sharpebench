@@ -400,11 +400,16 @@ fn cost_measure(sub: &AgentSubmission, host: Option<HostObservedCost>) -> Signal
         SignalDirection::LowerIsBetter,
         "entrant_reported",
     );
-    let costs: Vec<f64> = sub.runs.iter().map(|r| r.cost).collect();
-    if costs.is_empty() || costs.iter().any(|&c| c <= 0.0 || !c.is_finite()) {
+    if sub.runs.is_empty()
+        || sub
+            .runs
+            .iter()
+            .any(|run| run.cost_is_reported() != Some(true))
+    {
         return measure
             .unavailable("cost is not reported as a positive finite number on every run");
     }
+    let costs: Vec<f64> = sub.runs.iter().map(|run| run.cost).collect();
     measure.mean_of(&costs, "runs")
 }
 

@@ -441,6 +441,7 @@ pub const COMPOSITE_SCORE_VISIBILITY: VisibilityAllowlist = VisibilityAllowlist 
         ("step_down_significant", V),
         ("confidence_weighted_return", V),
         ("cost", V),
+        ("cost_coverage", V),
         ("return_per_cost", V),
         ("field_spa_p", V),
         ("field_spa_consistent_p", V),

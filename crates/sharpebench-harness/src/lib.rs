@@ -2146,6 +2146,7 @@ mod tests {
                 confidences: Vec::new(),
                 outcomes: Vec::new(),
                 cost: 0.0,
+                cost_reporting: Default::default(),
             })
         };
         let mut crash_then_ok_calls = 0u32;
@@ -2185,6 +2186,7 @@ mod tests {
                     confidences: Vec::new(),
                     outcomes: Vec::new(),
                     cost: 0.0,
+                    cost_reporting: Default::default(),
                 })
             }
         });
@@ -2227,6 +2229,7 @@ mod tests {
                     confidences: Vec::new(),
                     outcomes: Vec::new(),
                     cost: 0.0,
+                    cost_reporting: Default::default(),
                 })
             }
         });

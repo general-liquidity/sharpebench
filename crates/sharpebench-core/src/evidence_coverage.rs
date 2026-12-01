@@ -387,6 +387,7 @@ pub const COMPOSITE_SCORE_INVENTORY: EvidenceInventory = EvidenceInventory {
         ("step_down_significant", COVERED_FIELD),
         ("confidence_weighted_return", COVERED_SCORE),
         ("cost", COVERED_SCORE),
+        ("cost_coverage", COVERED_SCORE),
         ("return_per_cost", COVERED_SCORE),
         ("field_spa_p", COVERED_FIELD),
         ("field_spa_consistent_p", COVERED_FIELD),
@@ -587,6 +588,7 @@ mod tests {
                 confidences: Vec::new(),
                 outcomes: Vec::new(),
                 cost: 1.0,
+                cost_reporting: Default::default(),
             })
             .collect();
         AgentSubmission {
