@@ -73,6 +73,7 @@ pub mod selfaudit;
 pub mod sharpe_diagnostics;
 pub mod standard_error;
 pub mod stress_replay;
+pub mod strict_json;
 pub mod suite_controls;
 pub mod suite_evidence;
 pub mod trial_census;

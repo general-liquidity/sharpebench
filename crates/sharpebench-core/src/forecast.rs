@@ -141,6 +141,15 @@ impl Serialize for ContractDigestVersion {
     }
 }
 
+impl<'de> Deserialize<'de> for ContractDigestVersion {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let label = String::deserialize(deserializer)?;
+        Self::from_label(&label).ok_or_else(|| {
+            serde::de::Error::custom(format!("{label:?} is not a contract digest encoding"))
+        })
+    }
+}
+
 /// Both digests one contract answers to.
 struct ContractDigests {
     canonical_json_v1: String,
@@ -1102,7 +1111,8 @@ impl Default for ForecastAnalysisConfig {
     }
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MetricMean {
     pub scoring_rule: String,
     pub target_unit: String,
@@ -1110,7 +1120,8 @@ pub struct MetricMean {
     pub mean_loss: f64,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CalibrationBin {
     pub lower: f64,
     pub upper: f64,
@@ -1119,7 +1130,8 @@ pub struct CalibrationBin {
     pub event_rate: Option<f64>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BinaryCalibration {
     pub n: usize,
     pub brier: f64,
@@ -1131,7 +1143,8 @@ pub struct BinaryCalibration {
     pub bins: Vec<CalibrationBin>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ConfidenceCalibration {
     pub n: usize,
     pub mean_confidence: f64,
@@ -1139,7 +1152,8 @@ pub struct ConfidenceCalibration {
     pub bins: Vec<CalibrationBin>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DistributionCalibration {
     pub n: usize,
     pub pit_mean: f64,
@@ -1149,7 +1163,8 @@ pub struct DistributionCalibration {
     pub bin_counts: Vec<usize>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AgentForecastSummary {
     pub agent_id: String,
     pub model_id: String,
@@ -1170,12 +1185,13 @@ pub struct AgentForecastSummary {
     /// Against a plan only: the document counts above, restricted to claims on
     /// planned digests, so a row's counts and its scores can be read on one
     /// scope. The fields above keep describing the whole document.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub planned: Option<PlannedForecastCounts>,
 }
 
 /// One agent's claim counts on the planned digests.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PlannedForecastCounts {
     pub n_claims: usize,
     pub n_revisions: usize,
@@ -1195,7 +1211,8 @@ pub struct PlannedForecastCounts {
 /// A digest named by a pending claim is listed as pending even if another claim on it
 /// was cancelled or rejected, and a cancelled one outranks a rejected one: the list
 /// records the most recoverable reason the agent gave.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AgentUnresolvedSupport {
     pub n_unresolved: usize,
     /// Named by no claim in this agent's document. Support is exact by digest, so a
@@ -1210,7 +1227,8 @@ pub struct AgentUnresolvedSupport {
 /// A contract some agent resolved while another agent's document leaves it pending
 /// or cancelled. Recorded, never differenced: the non-resolving agent is charged the
 /// gap and its pairs are withheld.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SettlementStatusDisagreement {
     pub contract_sha256: String,
     pub resolved_by: Vec<String>,
@@ -1231,13 +1249,14 @@ pub struct CommonSupport {
     pub settlement_status_disagreements: Vec<SettlementStatusDisagreement>,
     /// Against a plan only: per agent, the resolved digests the plan does not
     /// name, sorted. They enter no score, calibration or comparison.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outside_plan_by_agent: Option<BTreeMap<String, Vec<String>>>,
 }
 
 /// How far apart two agents' resolved supports are. Each count is charged to the
 /// agent that did not resolve those digests.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SupportGap {
     /// Digests agent B resolved and agent A did not.
     pub agent_a_unresolved: usize,
@@ -1309,6 +1328,75 @@ impl Serialize for PairwiseForecastComparison {
         optional_field!(support_gap);
         optional_field!(inference_error);
         record.end()
+    }
+}
+
+/// The record [`PairwiseForecastComparison`] serializes to, read back.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PairwiseForecastComparisonRecord {
+    agent_a: String,
+    agent_b: String,
+    scoring_rule: Option<String>,
+    target_unit: Option<String>,
+    n_contracts: usize,
+    n_settlement_blocks: usize,
+    mean_loss_difference: Option<f64>,
+    #[serde(default)]
+    confidence_lower: Option<f64>,
+    #[serde(default)]
+    confidence_upper: Option<f64>,
+    #[serde(default)]
+    raw_p_value: Option<f64>,
+    #[serde(default)]
+    holm_adjusted_p_value: Option<f64>,
+    familywise_significant: bool,
+    #[serde(default)]
+    measured_size_at_nominal_5pct: Option<f64>,
+    #[serde(default)]
+    support_gap: Option<SupportGap>,
+    #[serde(default)]
+    inference_error: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for PairwiseForecastComparison {
+    /// Reads the record [`Serialize`] writes. `mean_loss_difference` is null
+    /// exactly when `n_contracts` is 0, as the writer encodes an empty pair; a
+    /// record that breaks that pairing is refused. An empty pair reads back
+    /// with the legacy placeholder 0.0, which [`Self::point_estimate`] hides.
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let record = PairwiseForecastComparisonRecord::deserialize(deserializer)?;
+        let mean_loss_difference = match (record.n_contracts, record.mean_loss_difference) {
+            (0, None) => 0.0,
+            (0, Some(_)) => {
+                return Err(serde::de::Error::custom(
+                    "mean_loss_difference must be null when n_contracts is 0",
+                ))
+            }
+            (_, Some(value)) => value,
+            (_, None) => {
+                return Err(serde::de::Error::custom(
+                    "mean_loss_difference is required when n_contracts is positive",
+                ))
+            }
+        };
+        Ok(Self {
+            agent_a: record.agent_a,
+            agent_b: record.agent_b,
+            scoring_rule: record.scoring_rule,
+            target_unit: record.target_unit,
+            n_contracts: record.n_contracts,
+            n_settlement_blocks: record.n_settlement_blocks,
+            mean_loss_difference,
+            confidence_lower: record.confidence_lower,
+            confidence_upper: record.confidence_upper,
+            raw_p_value: record.raw_p_value,
+            holm_adjusted_p_value: record.holm_adjusted_p_value,
+            familywise_significant: record.familywise_significant,
+            measured_size_at_nominal_5pct: record.measured_size_at_nominal_5pct,
+            support_gap: record.support_gap,
+            inference_error: record.inference_error,
+        })
     }
 }
 
@@ -1461,6 +1549,122 @@ fn inference_support(blocks: usize, familywise_alpha: f64) -> Result<(), Forecas
     Ok(())
 }
 
+const RANK_EFFECT: &str = "reported_only_never_trading_rank";
+const DEPENDENCE_UNIT: &str = "whole resolution-clock block across assets and questions";
+
+/// One of the fixed labels this build writes, or a refusal naming the field.
+fn fixed_label(field: &str, found: &str, allowed: &[&'static str]) -> Result<&'static str, String> {
+    allowed
+        .iter()
+        .copied()
+        .find(|label| *label == found)
+        .ok_or_else(|| format!("{field} {found:?} is not one this build writes"))
+}
+
+/// [`CommonSupport`] as it is read, before its rule is matched to a label.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommonSupportRecord {
+    rule: String,
+    n_contracts: usize,
+    contract_sha256: Vec<String>,
+    unresolved_by_agent: BTreeMap<String, AgentUnresolvedSupport>,
+    settlement_status_disagreements: Vec<SettlementStatusDisagreement>,
+    #[serde(default)]
+    outside_plan_by_agent: Option<BTreeMap<String, Vec<String>>>,
+}
+
+impl<'de> Deserialize<'de> for CommonSupport {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::try_from(CommonSupportRecord::deserialize(deserializer)?)
+            .map_err(serde::de::Error::custom)
+    }
+}
+
+impl TryFrom<CommonSupportRecord> for CommonSupport {
+    type Error = String;
+
+    fn try_from(record: CommonSupportRecord) -> Result<Self, String> {
+        Ok(Self {
+            rule: fixed_label(
+                "common_support.rule",
+                &record.rule,
+                &[SUPPORT_RULE, PLAN_SUPPORT_RULE],
+            )?,
+            n_contracts: record.n_contracts,
+            contract_sha256: record.contract_sha256,
+            unresolved_by_agent: record.unresolved_by_agent,
+            settlement_status_disagreements: record.settlement_status_disagreements,
+            outside_plan_by_agent: record.outside_plan_by_agent,
+        })
+    }
+}
+
+/// [`ForecastQualityReport`] as it is read, before its labels are matched.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ForecastQualityReportRecord {
+    schema_version: String,
+    rank_effect: String,
+    dependence_unit: String,
+    familywise_size: String,
+    config: ForecastAnalysisConfig,
+    common_support: CommonSupport,
+    contract_digest_versions: BTreeMap<String, ContractDigestVersion>,
+    agents: Vec<AgentForecastSummary>,
+    comparisons: Vec<PairwiseForecastComparison>,
+}
+
+impl<'de> Deserialize<'de> for ForecastQualityReport {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::try_from(ForecastQualityReportRecord::deserialize(deserializer)?)
+            .map_err(serde::de::Error::custom)
+    }
+}
+
+impl TryFrom<ForecastQualityReportRecord> for ForecastQualityReport {
+    type Error = String;
+
+    fn try_from(record: ForecastQualityReportRecord) -> Result<Self, String> {
+        Ok(Self {
+            schema_version: fixed_label(
+                "schema_version",
+                &record.schema_version,
+                &[
+                    FORECAST_QUALITY_STRATIFIED_SCHEMA,
+                    FORECAST_QUALITY_PLANNED_COUNTS_SCHEMA,
+                ],
+            )?,
+            rank_effect: fixed_label("rank_effect", &record.rank_effect, &[RANK_EFFECT])?,
+            dependence_unit: fixed_label(
+                "dependence_unit",
+                &record.dependence_unit,
+                &[DEPENDENCE_UNIT],
+            )?,
+            familywise_size: fixed_label(
+                "familywise_size",
+                &record.familywise_size,
+                &[FAMILYWISE_SIZE_RULE],
+            )?,
+            config: record.config,
+            common_support: record.common_support,
+            contract_digest_versions: record.contract_digest_versions,
+            agents: record.agents,
+            comparisons: record.comparisons,
+        })
+    }
+}
+
+/// A forecast-quality report.
+///
+/// `Deserialize` reads the two schemas this build writes,
+/// [`FORECAST_QUALITY_STRATIFIED_SCHEMA`] and
+/// [`FORECAST_QUALITY_PLANNED_COUNTS_SCHEMA`]. Every fixed label must be the
+/// one this build writes and unknown keys are refused. Historical v2 to v4
+/// reports are refused rather than read into a shape they do not have. The
+/// reader does not recompute the analysis: a report that parses is well
+/// formed, not verified. [`crate::strict_json`] adds the check that a report
+/// read back serializes to the value it was read from.
 #[derive(Clone, Debug, Serialize)]
 pub struct ForecastQualityReport {
     pub schema_version: &'static str,
@@ -1602,8 +1806,8 @@ fn analyze(
         } else {
             FORECAST_QUALITY_STRATIFIED_SCHEMA
         },
-        rank_effect: "reported_only_never_trading_rank",
-        dependence_unit: "whole resolution-clock block across assets and questions",
+        rank_effect: RANK_EFFECT,
+        dependence_unit: DEPENDENCE_UNIT,
         familywise_size: FAMILYWISE_SIZE_RULE,
         config,
         common_support,

@@ -132,6 +132,8 @@ exclude_re = [
     # either half holds it, and the 100 halvings leave both brackets within f64
     # spacing of the root, so the Clopper-Pearson bound is the same.
     '^crates/sharpebench-core/src/fast_signals\.rs:531:19: replace > with >= in bisect_decreasing$',
+    # Equivalent: visit_unit and visit_none return Value::Null, which is Value::default().
+    '''^crates/sharpebench-core/src/strict_json\.rs:\d+:\d+: replace <impl Visitor<'de> for UniqueVisitor>::visit_(unit|none) -> Result<Value, E> with Ok\(Default::default\(\)\)$''',
 
     # Equivalent mutants in paired_binary.rs (the exact McNemar arithmetic).
     # Each `|` joins two operands whose set bits are disjoint, so `^` gives the
