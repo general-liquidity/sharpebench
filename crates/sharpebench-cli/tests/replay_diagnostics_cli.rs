@@ -21,6 +21,10 @@ impl Fixture {
     /// so it has timing to test) and `buy-and-hold.json` captured on the
     /// synthetic dataset (invested on every bar), both by this binary.
     fn new() -> Self {
+        Self::with_flat_first_window(false)
+    }
+
+    fn with_flat_first_window(flat_first_window: bool) -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let fixture = loop {
             let path = std::env::temp_dir().join(format!(
@@ -40,7 +44,11 @@ impl Fixture {
         );
         for bar in 0..200 {
             let phase = bar as f64 * std::f64::consts::TAU / 40.0;
-            let close = 100.0 * (1.0 + 0.001 * bar as f64) + 10.0 * phase.sin();
+            let close = if flat_first_window && bar < 110 {
+                100.0
+            } else {
+                100.0 * (1.0 + 0.001 * bar as f64) + 10.0 * phase.sin()
+            };
             csv.push_str(&format!(
                 "d{bar:03},WAVE,{close}
 "
@@ -278,6 +286,26 @@ fn the_diagnostics_are_deterministic_under_the_declared_seed() {
 }
 
 #[test]
+fn text_aggregates_count_unavailable_runs_in_the_denominator() {
+    let fx = Fixture::with_flat_first_window(true);
+    let out = fx.cli(&[
+        "verify-trajectory",
+        "momentum.json",
+        "--data",
+        "wave.csv",
+        "--timing-null",
+        "--null-draws",
+        "4",
+        "--lagged-replay",
+        "1",
+    ]);
+    assert!(out.status.success(), "{out:?}");
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(text.contains("across 8 of 16 runs: mean Sharpe"), "{text}");
+    assert!(text.contains("across 8 of 16 runs and "), "{text}");
+}
+
+#[test]
 fn a_run_without_timing_freedom_is_reported_unavailable() {
     let fx = Fixture::new();
     let report = fx.json(&[
@@ -308,7 +336,7 @@ fn a_run_without_timing_freedom_is_reported_unavailable() {
         text.contains("unavailable: invested on every bar"),
         "{text}"
     );
-    assert!(text.contains("across runs: unavailable"), "{text}");
+    assert!(text.contains("across 0 of 16 runs: unavailable"), "{text}");
 }
 
 #[test]

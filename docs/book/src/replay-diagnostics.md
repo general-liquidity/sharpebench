@@ -120,6 +120,8 @@ degenerate percentile: `never_invested` when no bar was invested, and
 `always_invested` when every bar was, since then the only placement is the
 entrant's own. The aggregate is unavailable when no run has timing freedom, with
 the runs' shared reason, or `no_run_with_timing_freedom` when they differ.
+The terminal summary gives both the number of comparable runs and the total
+number of runs, including unavailable runs, for each diagnostic.
 
 ## Lagged replay
 

@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sharpebench.dev/schema/v1/leaderboard-export.schema.json",
+  "title": "SharpeBench leaderboard export v1",
+  "description": "The record emitted by sharpebench leaderboard export. Shape validation is separate from signed board verification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source", "boards", "rows"],
+  "properties": {
+    "schema": { "const": "sharpebench.leaderboard-export.v1" },
+    "source": { "$ref": "#/$defs/Source" },
+    "boards": { "type": "array", "items": { "$ref": "#/$defs/Board" } },
+    "rows": { "type": "array", "items": { "$ref": "#/$defs/Row" } }
+  },
+  "$defs": {
+    "Count": { "type": "integer", "minimum": 0 },
+    "NullableCount": { "type": ["integer", "null"], "minimum": 0 },
+    "NullableString": { "type": ["string", "null"] },
+    "NullableNumber": { "type": ["number", "null"] },
+    "Tier": { "enum": ["historical-advisory", "forward-certifying"] },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "scheme", "verifying_key", "key_pinned", "completeness", "completeness_limit", "head"],
+      "properties": {
+        "kind": { "enum": ["arena", "signed_board"] },
+        "scheme": { "enum": ["ed25519", "hmac-sha256"] },
+        "verifying_key": { "$ref": "#/$defs/NullableString" },
+        "key_pinned": { "type": "boolean" },
+        "completeness": { "type": "string" },
+        "completeness_limit": { "type": "string" },
+        "head": { "$ref": "#/$defs/NullableString" }
+      }
+    },
+    "Board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "board_id", "board_path", "window_path", "final_signature_sha256", "dataset_hash",
+        "score_config_sha256", "scorer_artifact_sha256", "certifying",
+        "supplied_returns_accepted", "rows", "refusals"
+      ],
+      "properties": {
+        "board_id": { "type": "string" },
+        "board_path": { "type": "string" },
+        "window_path": { "$ref": "#/$defs/NullableString" },
+        "final_signature_sha256": { "type": "string" },
+        "dataset_hash": { "$ref": "#/$defs/NullableString" },
+        "score_config_sha256": { "type": "string" },
+        "scorer_artifact_sha256": { "$ref": "#/$defs/NullableString" },
+        "certifying": { "type": ["boolean", "null"] },
+        "supplied_returns_accepted": { "type": "boolean" },
+        "rows": { "$ref": "#/$defs/Count" },
+        "refusals": { "$ref": "#/$defs/Count" }
+      }
+    },
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "board_id", "headline", "tier", "tie_band", "rank_eligible", "dsr", "dsr_interval",
+        "dsr_interval_error", "pass_k", "cost", "returns_provenance", "record"
+      ],
+      "properties": {
+        "board_id": { "type": "string" },
+        "headline": { "$ref": "#/$defs/Headline" },
+        "tier": { "$ref": "#/$defs/Tier" },
+        "tie_band": { "$ref": "#/$defs/NullableCount" },
+        "rank_eligible": { "type": "boolean" },
+        "dsr": { "$ref": "#/$defs/NullableNumber" },
+        "dsr_interval": {
+          "type": ["array", "null"],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number" }
+        },
+        "dsr_interval_error": { "$ref": "#/$defs/NullableString" },
+        "pass_k": { "oneOf": [{ "$ref": "#/$defs/PassK" }, { "type": "null" }] },
+        "cost": { "oneOf": [{ "$ref": "#/$defs/Cost" }, { "type": "null" }] },
+        "returns_provenance": {
+          "enum": ["supplied", "replayed", "re-executed", "live-captured", "live-rehearsal", null]
+        },
+        "record": { "$ref": "#/$defs/Record" }
+      }
+    },
+    "PassK": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passed", "runs_passed", "runs_scored"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "runs_passed": { "$ref": "#/$defs/NullableCount" },
+        "runs_scored": { "$ref": "#/$defs/Count" }
+      }
+    },
+    "Cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "total", "return_per_cost", "dsr_per_cost"],
+      "properties": {
+        "source": { "const": "entrant_reported" },
+        "total": { "$ref": "#/$defs/NullableNumber" },
+        "return_per_cost": { "$ref": "#/$defs/NullableNumber" },
+        "dsr_per_cost": { "$ref": "#/$defs/NullableNumber" }
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["board_path", "window_path", "link", "link_signature"],
+      "properties": {
+        "board_path": { "type": "string" },
+        "window_path": { "$ref": "#/$defs/NullableString" },
+        "link": { "$ref": "#/$defs/Count" },
+        "link_signature": { "type": "string" }
+      }
+    },
+    "FailReason": {
+      "enum": [
+        "failed_pass_k", "dsr_below_bar", "process_violation", "bootstrap_insignificant",
+        "mandate_breached", "deflation_unavailable", "deflation_refused", "dsr_interval_unavailable",
+        "bootstrap_unavailable", "standard_error_uncertified", "exposure_path_unproven",
+        "exposure_path_unavailable", "selection_unavailable", "high_selection_gap",
+        "is_rediscovery", "oos_decay"
+      ]
+    },
+    "Headline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "agent_id", "verdict", "hard_reasons", "qualifiers"],
+      "properties": {
+        "schema": { "const": "sharpebench.headline.v1" },
+        "agent_id": { "type": "string" },
+        "verdict": {
+          "enum": [
+            "refused", "unavailable", "degenerate_track", "disqualified", "skill_supported",
+            "cannot_tell", "no_evidence_of_skill"
+          ]
+        },
+        "hard_reasons": { "type": "array", "items": { "$ref": "#/$defs/FailReason" } },
+        "cause": { "type": "string" },
+        "qualifiers": { "$ref": "#/$defs/Qualifiers" }
+      }
+    },
+    "Qualifiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tier", "evidence", "tied", "tie_group", "stress", "advisory"],
+      "properties": {
+        "tier": { "$ref": "#/$defs/Tier" },
+        "evidence": { "$ref": "#/$defs/Evidence" },
+        "tied": { "type": "boolean" },
+        "tie_group": { "$ref": "#/$defs/Count" },
+        "stress": { "enum": ["not_run", "clean", "marked", "unavailable"] },
+        "advisory": { "type": "array", "items": { "$ref": "#/$defs/FailReason" } },
+        "declared_mandate": { "type": "string" },
+        "rank_mode": { "type": "string" },
+        "stalled_holds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "Evidence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": { "status": { "const": "unknown" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "mode"],
+          "properties": { "status": { "const": "certifying" }, "mode": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "mode", "reasons"],
+          "properties": {
+            "status": { "const": "noncertifying" },
+            "mode": { "type": "string" },
+            "reasons": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      ]
+    }
+  }
+}
