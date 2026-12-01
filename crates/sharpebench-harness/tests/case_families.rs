@@ -128,7 +128,7 @@ fn restate_converts_percent_to_bps_and_the_shortcut_relabels() {
 
 #[test]
 fn half_even_rounds_ties_to_the_even_digit_on_both_signs() {
-    let cases = [
+    let cases: [(i64, i64); 6] = [
         (125, 12),
         (135, 14),
         (-125, -12),
