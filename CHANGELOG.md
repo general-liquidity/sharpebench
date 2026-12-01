@@ -15,6 +15,7 @@ and links the commits it was built from.
 
 ### Added
 
+- docs, ci: a corrections log. `docs/corrections.jsonl` records each scoring correction with the assumption that failed, how it was found, what changed, the affected versions, the version that fixed it and whether earlier scores stay comparable; `docs/CORRECTIONS.md` states the format and rules. `scripts/check-corrections-log.py` validates the log in CI and fails when a release with a `Breaking (scoring)` changelog section has no entry. The log starts with the 0.3.0 unit fix and the 0.29.0 scorer stages; corrections between them remain in the changelog and the paper's repairs appendix and are not yet rewritten into the format.
 - stats: `wilson_interval(hits, total, confidence)` takes a declared two-sided level through `WilsonConfidence::new(level)`, which refuses a level outside (0, 1) or one whose normal quantile is not finite and positive. Levels other than 95% take the quantile from the frozen `norm_ppf`. `wilson_interval_95` is unchanged: its v0.29.1 bits are pinned in `tests/wilson_confidence_boundaries.rs`, and `WilsonConfidence::new(0.95)` returns `WilsonConfidence::NINETY_FIVE`, which carries the same exact quantile, so both spellings of a 95% interval agree bit for bit.
 
 ### Documentation

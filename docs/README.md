@@ -51,6 +51,7 @@ mdbook serve docs/book
 | Contributing | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
 | Governance | [Governance](GOVERNANCE.md) |
 | Release history | [`CHANGELOG.md`](../CHANGELOG.md) |
+| Scoring corrections, affected versions and comparability | [Corrections log](CORRECTIONS.md) |
 | Release procedure | [`RELEASING.md`](../RELEASING.md) |
 | Registry authentication and recovery | [Publishing model](PUBLISHING.md) |
 | Methodology paper and committed evidence | [`paper/`](../paper/) |
