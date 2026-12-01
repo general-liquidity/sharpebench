@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "944b05d40501354ebe47f4c064cab7e8984041ec",
+  "generated_at_head": "358bb720644e58636e81a9b4df4839e2b7f06015",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -1232,11 +1232,15 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/Cargo.toml",
-      "sha256": "762ad8c350fce051ab701dca432173e01c107a6260c00e850110c8f6c7085552"
+      "sha256": "2fe68ce86971475c75d892a4ef088e55eccd5ba328ff1467ef5b0d9ffd2c63b6"
     },
     {
       "path": "crates/sharpebench-joint-gate/src/bin/joint_gate_study.rs",
       "sha256": "b59160f733f67f6ece1afbb2b7d776c811f87b743d538d301b2eab296ad56d2f"
+    },
+    {
+      "path": "crates/sharpebench-joint-gate/src/bin/power_ladder.rs",
+      "sha256": "8525ff3bdf72b478836f14f01d46251fcd998d946c60ad2c7a3e824bc1fc3835"
     },
     {
       "path": "crates/sharpebench-joint-gate/src/campaign.rs",
@@ -1264,7 +1268,11 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/src/lib.rs",
-      "sha256": "1e01fae5a741d6eda4c3040941ffbaf76dc8c0c3cb88659844df32004a3a88fd"
+      "sha256": "d80a6ef606c125898a4c3aee8a9aca6fc2122412755576a38eebd38b3ab5638a"
+    },
+    {
+      "path": "crates/sharpebench-joint-gate/src/power_ladder.rs",
+      "sha256": "9aa9276be5028a246f8001d724c09efb994b249357767cb2179bd34bcf8b0222"
     },
     {
       "path": "crates/sharpebench-joint-gate/src/prevalence.rs",
@@ -1281,6 +1289,10 @@
     {
       "path": "crates/sharpebench-joint-gate/tests/exploit_registry.rs",
       "sha256": "c8af9c1b88681fe5c9a14c813a2b46bf6c60cd262639905c02bd51a8656e4e86"
+    },
+    {
+      "path": "crates/sharpebench-joint-gate/tests/power_ladder.rs",
+      "sha256": "f06805f844d1fc0b7b55fcefd9bce0617b97aaeb6f782199d21192ff87bfe3d5"
     },
     {
       "path": "crates/sharpebench-joint-gate/tests/producer.rs",
@@ -2072,5 +2084,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "b518e01ee7882959e20c5d1b47b915aef7d43c908ecf3a55855480ffdcdd7114"
+  "source_snapshot_sha256": "1d650faf0aad6c7a63a6c12f36ec93e44b08ac4ae244bfccf69dd2e797913ef9"
 }
