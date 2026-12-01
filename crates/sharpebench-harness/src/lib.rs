@@ -9,6 +9,7 @@
 pub mod accounting;
 pub mod artifact_scan;
 pub mod artifact_tar;
+pub mod case_families;
 pub mod checkpoint;
 pub mod contamination_probe;
 pub mod cost_fairness;
