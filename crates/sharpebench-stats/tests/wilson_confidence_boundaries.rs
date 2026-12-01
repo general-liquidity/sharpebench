@@ -170,6 +170,29 @@ fn the_quantile_rises_with_the_level_on_a_fine_grid() {
 }
 
 #[test]
+fn bounds_at_zero_and_all_hits_are_exact_and_ordered() {
+    // The true bound is 0 with no hit and 1 with every trial a hit; the
+    // formula leaves rounding residue there (the frozen 95% interval keeps
+    // its own, 1.1e-17 for 0 of 20).
+    for total in 1usize..=60 {
+        let at_95 = wilson_interval_95(0, total).expect("valid counts");
+        let full_95 = wilson_interval_95(total, total).expect("valid counts");
+        for value in [0.9, 0.99] {
+            let none = wilson_interval(0, total, level(value)).expect("valid counts");
+            let all = wilson_interval(total, total, level(value)).expect("valid counts");
+            if value > 0.95 {
+                assert_eq!(none.lower, 0.0, "{value} 0/{total}");
+                assert_eq!(all.upper, 1.0, "{value} {total}/{total}");
+            } else {
+                // Below 95%: no wider than the frozen 95% interval.
+                assert_eq!(none.lower, at_95.lower, "{value} 0/{total}");
+                assert_eq!(all.upper, full_95.upper, "{value} {total}/{total}");
+            }
+        }
+    }
+}
+
+#[test]
 fn impossible_counts_are_withheld_at_every_level() {
     for confidence in [level(0.85), WilsonConfidence::NINETY_FIVE] {
         assert_eq!(wilson_interval(0, 0, confidence), None);
