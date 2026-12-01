@@ -57,7 +57,8 @@ fn every_spelling_of_95_percent_gives_the_same_bits() {
 #[test]
 fn other_levels_take_the_quantile_of_the_published_normal() {
     // Reference quantiles from an exact inverse normal; the frozen Acklam
-    // approximation agrees to about 1e-9.
+    // approximation, anchored to the exact 95% quantile, agrees to about 1e-9.
+    let anchor = WilsonConfidence::NINETY_FIVE.z() / norm_ppf(0.975);
     for (value, reference) in [
         (0.85, 1.439_531_470_938_456_3),
         (0.90, 1.644_853_626_951_472_2),
@@ -66,7 +67,11 @@ fn other_levels_take_the_quantile_of_the_published_normal() {
     ] {
         let confidence = level(value);
         assert_eq!(confidence.level(), value);
-        assert_eq!(confidence.z(), norm_ppf(0.5 + value / 2.0), "{value}");
+        assert_eq!(
+            confidence.z(),
+            norm_ppf(0.5 + value / 2.0) * anchor,
+            "{value}"
+        );
         assert!(
             (confidence.z() - reference).abs() < 1e-8,
             "{value}: {}",

@@ -289,10 +289,19 @@ impl WilsonConfidence {
     /// A two-sided level. `level` must be finite and in (0, 1).
     ///
     /// The quantile is [`crate::stats::norm_ppf`] at `0.5 + level / 2`, the
-    /// frozen Acklam approximation, whose relative error is about 1e-9. The
-    /// level 0.95 returns [`Self::NINETY_FIVE`], so the two spellings of a 95%
-    /// interval cannot disagree in the last bits. Refused when the quantile
-    /// is not a finite positive number: a level so close to 1 that
+    /// frozen Acklam approximation (relative error about 1e-9), scaled by
+    /// `Z_95 / norm_ppf(0.975)` so that the curve passes through the exact
+    /// 95% quantile that [`Self::NINETY_FIVE`] carries. Unscaled, Acklam reads
+    /// 1.6e-9 above that constant at 0.975, so a level just below 0.95 asked
+    /// for a wider interval than 95% and the quantile jumped at 0.95. The
+    /// scale moves every other level by a relative 8e-10, inside Acklam's own
+    /// error. A level below 0.95 is then capped at the 95% quantile and one
+    /// above it floored there, so rounding noise in the last bits cannot
+    /// reverse the order across the join.
+    ///
+    /// The level 0.95 returns [`Self::NINETY_FIVE`], so the two spellings of
+    /// a 95% interval cannot disagree in the last bits. Refused when the
+    /// quantile is not a finite positive number: a level so close to 1 that
     /// `0.5 + level / 2` rounds to 1, or so close to 0 that it rounds to 0.5.
     pub fn new(level: f64) -> Result<Self, StatisticalError> {
         if !(level.is_finite() && level > 0.0 && level < 1.0) {
@@ -304,7 +313,15 @@ impl WilsonConfidence {
         if level == Self::NINETY_FIVE.level {
             return Ok(Self::NINETY_FIVE);
         }
-        let z = crate::stats::norm_ppf(0.5 + level / 2.0);
+        let anchor = Z_95 / crate::stats::norm_ppf(0.975);
+        let scaled = crate::stats::norm_ppf(0.5 + level / 2.0) * anchor;
+        // NaN never arises here (the level is finite and inside (0, 1)), and
+        // an infinite quantile passes through min and max unchanged.
+        let z = if level < Self::NINETY_FIVE.level {
+            scaled.min(Z_95)
+        } else {
+            scaled.max(Z_95)
+        };
         if !(z.is_finite() && z > 0.0) {
             return Err(StatisticalError::InvalidParameter {
                 name: "level",
