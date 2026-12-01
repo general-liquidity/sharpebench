@@ -2785,7 +2785,59 @@ fn run_demo(args: &[String], json: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Load a frozen CSV for a trading command. A mark-time sheet beside it
+/// Check the exact bytes that will be parsed against an adjacent checksum
+/// when one was supplied. The label in a checksum record is informational.
+fn check_dataset_checksum(path: &str, bytes: &[u8]) -> Result<(), String> {
+    use std::io::{ErrorKind, Read};
+
+    const MAX_SIDECAR_BYTES: u64 = 4096;
+    let sidecar = format!("{path}.sha256");
+    match std::fs::symlink_metadata(&sidecar) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(error) => {
+            return Err(format!(
+                "cannot inspect dataset checksum {sidecar}: {error}"
+            ))
+        }
+        Ok(_) => {}
+    }
+    let metadata = std::fs::metadata(&sidecar)
+        .map_err(|error| format!("cannot inspect dataset checksum {sidecar}: {error}"))?;
+    if !metadata.is_file() {
+        return Err(format!("dataset checksum {sidecar} is not a regular file"));
+    }
+    let mut checksum = String::new();
+    std::fs::File::open(&sidecar)
+        .and_then(|file| {
+            file.take(MAX_SIDECAR_BYTES + 1)
+                .read_to_string(&mut checksum)
+        })
+        .map_err(|error| format!("cannot read dataset checksum {sidecar}: {error}"))?;
+    if checksum.len() as u64 > MAX_SIDECAR_BYTES {
+        return Err(format!(
+            "dataset checksum {sidecar} exceeds {MAX_SIDECAR_BYTES} bytes"
+        ));
+    }
+    let mut lines = checksum.lines();
+    let declared = lines
+        .next()
+        .and_then(|line| line.split_ascii_whitespace().next())
+        .filter(|digest| digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_hexdigit()))
+        .filter(|_| lines.next().is_none())
+        .ok_or_else(|| {
+            format!("invalid dataset checksum {sidecar}: expected one SHA-256 record")
+        })?;
+    let actual = sharpebench_attest::content_digest(bytes);
+    if !actual.eq_ignore_ascii_case(declared) {
+        return Err(format!(
+            "dataset checksum mismatch for {path}: {sidecar} declares {declared}, read {actual}"
+        ));
+    }
+    Ok(())
+}
+
+/// Load a frozen CSV for a trading command. Verify a supplied
+/// `<name>.csv.sha256` sidecar before parsing the same bytes. A mark-time sheet beside it
 /// (`<name>.marks.json` next to `<name>.csv`) is attached, so the declared
 /// marks enter the dataset identity. `--masked` replaces the dataset with its
 /// masked view: opaque symbols and dates and a power-of-two rebased level,
@@ -2798,7 +2850,10 @@ pub(crate) fn load_trading_dataset(
     use sharpebench_sim::{Dataset, MarkSheet};
     let mut data = match path {
         Some(path) => {
-            let data = Dataset::from_csv_file(path)?;
+            let csv = std::fs::read_to_string(path)
+                .map_err(|error| format!("cannot read {path}: {error}"))?;
+            check_dataset_checksum(path, csv.as_bytes())?;
+            let data = Dataset::from_csv(&csv)?;
             let sidecar = format!("{}.marks.json", path.strip_suffix(".csv").unwrap_or(path));
             match std::fs::read_to_string(&sidecar) {
                 Ok(text) => data.with_marks(MarkSheet::from_json(&text)?)?,

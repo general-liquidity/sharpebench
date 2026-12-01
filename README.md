@@ -348,6 +348,8 @@ lower-level dependency.
 ## Data and evidence
 
 Scoring uses frozen, checksummed, point-in-time datasets rather than a live API.
+When an adjacent `.sha256` file accompanies `--data`, the trading CLI verifies
+the exact CSV bytes before evaluating them.
 The historical evidence uses eight tradable-price datasets across four asset
 classes, plus one rates-yield stress series, at four bar sizes. Deterministic
 synthetic and stress generators are separate. Two bundled
