@@ -943,6 +943,23 @@ mod tests {
     }
 
     #[test]
+    fn scaling_never_leaves_the_unit_interval() {
+        // A tail with no win is exactly 1, so any k above 1 would leave the
+        // interval; larger tails cross 1 at k = 2^exponent / numerator.
+        for wins in 0u32..12 {
+            for losses in 0u32..12 {
+                let value = p(wins, losses);
+                for k in 0u32..=4100 {
+                    assert!(
+                        value.times(k) <= ExactProbability::one(),
+                        "{wins} {losses} {k}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn tango_fixture_values_reproduce_exactly() {
         let z = tango_z_critical(alpha(0.025));
         assert_eq!(z, 1.959963986120195);
