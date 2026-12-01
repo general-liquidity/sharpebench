@@ -115,6 +115,55 @@ fn a_higher_level_never_narrows_the_interval() {
     }
 }
 
+/// The level `steps` doubles away from 0.95 (negative steps go down).
+fn ulps_from_95(steps: i64) -> f64 {
+    f64::from_bits((0.95f64.to_bits() as i64 + steps) as u64)
+}
+
+#[test]
+fn the_quantile_joins_the_95_constant_from_both_sides() {
+    let at = WilsonConfidence::NINETY_FIVE.z();
+    for steps in 1..=64 {
+        let below = level(ulps_from_95(-steps)).z();
+        let above = level(ulps_from_95(steps)).z();
+        // Monotone across the join: no level under 0.95 asks for a wider
+        // interval than 95%, and none over it for a narrower one.
+        assert!(below <= at, "-{steps} ulps: {below:e} > {at:e}");
+        assert!(above >= at, "+{steps} ulps: {above:e} < {at:e}");
+        // Continuous: the frozen approximation's rounding noise here is under
+        // 1e-12; the gap between Acklam and the exact quantile is 1.6e-9.
+        assert!(at - below < 1e-11, "-{steps} ulps: gap {:e}", at - below);
+        assert!(above - at < 1e-11, "+{steps} ulps: gap {:e}", above - at);
+    }
+}
+
+#[test]
+fn the_interval_does_not_jump_at_95_percent() {
+    let at = wilson_interval_95(7, 13).expect("valid counts");
+    let below = wilson_interval(7, 13, level(ulps_from_95(-1))).expect("valid counts");
+    let above = wilson_interval(7, 13, level(ulps_from_95(1))).expect("valid counts");
+    assert!(below.lower >= at.lower && below.upper <= at.upper);
+    assert!(above.lower <= at.lower && above.upper >= at.upper);
+    assert!((above.upper - below.upper).abs() < 1e-11);
+    assert!((above.lower - below.lower).abs() < 1e-11);
+}
+
+#[test]
+fn the_quantile_rises_with_the_level_on_a_fine_grid() {
+    // A step of 1e-8 in level moves the quantile by about 8e-8 here, far
+    // above the approximation's rounding noise, so any fall is a defect.
+    let mut previous = 0.0;
+    let mut value = 0.940;
+    // inv: previous is the quantile at the last level visited.
+    // term: value rises by 1e-8 to 0.960.
+    while value < 0.960 {
+        let z = level(value).z();
+        assert!(z > previous, "{value}: {z:e} after {previous:e}");
+        previous = z;
+        value += 1e-8;
+    }
+}
+
 #[test]
 fn impossible_counts_are_withheld_at_every_level() {
     for confidence in [level(0.85), WilsonConfidence::NINETY_FIVE] {
