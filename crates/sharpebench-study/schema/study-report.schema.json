@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/general-liquidity/sharpebench/crates/sharpebench-study/schema/study-report.schema.json",
+  "title": "SharpeBench study report document",
+  "description": "A study report (sharpebench.study-report.v1) or the refusal that stands in for one (sharpebench.study-report-refusal.v1). A report document is data until a reader recomputes it from the protocol it names; see StudyReportDocument::verify.",
+  "oneOf": [
+    { "$ref": "#/$defs/report" },
+    { "$ref": "#/$defs/refusal" }
+  ],
+  "$defs": {
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "protocol_id",
+        "protocol_version",
+        "tier",
+        "estimand",
+        "planned_runs",
+        "precision",
+        "claims"
+      ],
+      "properties": {
+        "schema_version": { "const": "sharpebench.study-report.v1" },
+        "protocol_id": { "type": "string" },
+        "protocol_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["major", "minor", "patch"],
+          "properties": {
+            "major": { "type": "integer", "minimum": 0 },
+            "minor": { "type": "integer", "minimum": 0 },
+            "patch": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "tier": {
+          "enum": ["ci_regression", "development_calibration", "frozen_validation"]
+        },
+        "estimand": { "type": "string" },
+        "planned_runs": { "type": "integer", "minimum": 0 },
+        "precision": { "$ref": "#/$defs/precision" },
+        "claims": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/claim" }
+        }
+      }
+    },
+    "precision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["realized_runs", "observed_events", "confidence_level", "interval"],
+      "properties": {
+        "realized_runs": { "type": "integer", "minimum": 1 },
+        "observed_events": { "type": "integer", "minimum": 0 },
+        "confidence_level": { "enum": ["ninety", "ninety_five", "ninety_nine"] },
+        "interval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["lower", "upper"],
+          "properties": {
+            "lower": { "type": "number", "minimum": 0, "maximum": 1 },
+            "upper": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claim", "status"],
+      "properties": {
+        "claim": { "type": "string" },
+        "status": { "enum": ["supported", "not_supported"] }
+      }
+    },
+    "refusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "code", "message"],
+      "properties": {
+        "schema_version": { "const": "sharpebench.study-report-refusal.v1" },
+        "code": {
+          "enum": ["protocol", "undeclared_estimand", "precision", "precision_target_unmet"]
+        },
+        "message": { "type": "string" },
+        "cause_code": { "type": "string" },
+        "estimand": { "type": "string" },
+        "required_half_width": { "type": "number" },
+        "achieved_half_width": { "type": "number" },
+        "planned_runs": { "type": "integer", "minimum": 0 },
+        "realized_runs": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
