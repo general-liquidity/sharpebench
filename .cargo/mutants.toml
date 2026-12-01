@@ -145,9 +145,9 @@ exclude_re = [
     # low_u64 223:13: the low limb fills bits 0..32, the shifted high limb bits 32..64.
     '^crates/sharpebench-stats/src/paired_binary\.rs:223:13: replace \| with \^ in Natural::low_u64$',
     # to_f64 324:48: at trailing_zeros == dropped the lowest kept bit is 1, so `top |= 1` changes nothing.
-    '^crates/sharpebench-stats/src/paired_binary\.rs:324:48: replace < with <= in ExactProbability::to_f64$',
+    '^crates/sharpebench-stats/src/paired_binary\.rs:325:48: replace < with <= in ExactProbability::to_f64$',
     # is_below 336:49: the masked mantissa has bit 52 clear, the implicit bit only bit 52.
-    '^crates/sharpebench-stats/src/paired_binary\.rs:336:49: replace \| with \^ in ExactProbability::is_below$',
+    '^crates/sharpebench-stats/src/paired_binary\.rs:337:49: replace \| with \^ in ExactProbability::is_below$',
 ]
 
 # Timeouts. The default is 1.5x the baseline test time with a 20 second floor,
