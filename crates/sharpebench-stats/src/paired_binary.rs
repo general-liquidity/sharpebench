@@ -231,6 +231,7 @@ impl Natural {
         // term: rest strictly decreases (it is divided by CHUNK > 1).
         while !rest.is_zero() {
             let (quotient, remainder) = rest.div_small(CHUNK);
+            debug_assert!(quotient < rest, "decimal chunk division must make progress");
             chunks.push(remainder);
             rest = quotient;
         }
