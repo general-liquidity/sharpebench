@@ -18,6 +18,7 @@ pub mod context_scan;
 pub mod cost_fairness;
 pub mod decision_stability;
 pub mod declared_cutoff;
+pub mod escalation_cases;
 pub mod evidence_mode;
 pub mod failure;
 pub mod fault_plan;

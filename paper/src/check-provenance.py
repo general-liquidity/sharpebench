@@ -1,11 +1,19 @@
-"""Validate the paper evidence manifest against the complete recorded scope."""
+"""Validate the paper evidence manifest against the complete recorded scope.
+
+With no argument the committed paper/evidence/provenance.json must describe
+this tree exactly; the release driver and the release workflow require that.
+With --tree, the pull-request mode, a manifest regenerated from this tree must
+validate, and the committed manifest must still match the frozen artifacts.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from provenance_common import (
@@ -235,21 +243,33 @@ def check_produced_at(artifacts: list[dict[str, str]]) -> list[str]:
     return problems
 
 
-def main() -> int:
-    if not MANIFEST.is_file():
-        print(f"missing manifest: {MANIFEST}", file=sys.stderr)
-        return 2
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+def check_artifact_scope(recorded: list[str], excludes: frozenset[str]) -> list[str]:
+    actual = [
+        path
+        for path in expand(list(ARTIFACT_SCOPE), excludes)
+        if not Path(path).name.startswith(EXCLUDED_ARTIFACT_PREFIXES)
+    ]
+    if recorded == actual:
+        return []
+    missing = sorted(set(actual) - set(recorded))
+    extra = sorted(set(recorded) - set(actual))
+    return [f"artifact: scope mismatch; missing={missing}, extra={extra}"]
+
+
+def validate(manifest: dict) -> list[str]:
+    """Every check a manifest must pass to describe this tree exactly.
+
+    The manifest's own policy fields, its generation (clean, an ancestor of
+    HEAD), every recorded digest against the tree and against the generating
+    commit, every artifact's producing commit, live scope patterns, scope
+    equality in both directions, and the snapshot digest.
+    """
     problems = manifest_rule_problems(manifest)
     if problems:
-        print("\n".join(problems))
-        print(f"\nFAIL: {len(problems)} provenance problem(s)")
-        return 1
+        return problems
 
     problems = check_generation(manifest)
-    problems += check_group(
-        "source", manifest["source_files"], canonical_text=True
-    )
+    problems += check_group("source", manifest["source_files"], canonical_text=True)
     problems += check_group("artifact", manifest["artifacts"])
     problems += check_produced_at(manifest["artifacts"])
     recorded_head = manifest["generated_at_head"]
@@ -277,18 +297,9 @@ def main() -> int:
             f"source: scope mismatch; missing={missing}, extra={extra}"
         )
 
-    recorded_artifacts = [item["path"] for item in manifest["artifacts"]]
-    actual_artifacts = [
-        path
-        for path in expand(list(ARTIFACT_SCOPE), excludes)
-        if not Path(path).name.startswith(EXCLUDED_ARTIFACT_PREFIXES)
-    ]
-    if recorded_artifacts != actual_artifacts:
-        missing = sorted(set(actual_artifacts) - set(recorded_artifacts))
-        extra = sorted(set(recorded_artifacts) - set(actual_artifacts))
-        problems.append(
-            f"artifact: scope mismatch; missing={missing}, extra={extra}"
-        )
+    problems += check_artifact_scope(
+        [item["path"] for item in manifest["artifacts"]], excludes
+    )
 
     snapshot = snapshot_digest(manifest["source_files"])
     if snapshot != manifest["source_snapshot_sha256"]:
@@ -297,17 +308,115 @@ def main() -> int:
             f"    recorded {manifest['source_snapshot_sha256']}\n"
             f"    actual   {snapshot}"
         )
+    return problems
 
+
+def validate_committed_evidence(manifest: dict) -> list[str]:
+    """What a pull request must keep true of the committed manifest.
+
+    Its policy fields and generation stay valid, and the frozen evidence it
+    records (the artifacts) still matches the tree byte for byte, with the same
+    artifact set. Source digests are left to the regenerated manifest: sources
+    change in almost every pull request, and the committed record of them is
+    rebound once per release by scripts/release.py.
+    """
+    problems = manifest_rule_problems(manifest)
+    if problems:
+        return problems
+    problems = check_generation(manifest)
+    problems += check_group("artifact", manifest["artifacts"])
+    problems += check_produced_at(manifest["artifacts"])
+    problems += check_artifact_scope(
+        [item["path"] for item in manifest["artifacts"]],
+        frozenset(EXCLUDED_DIR_NAMES),
+    )
+    if any(problem.startswith("artifact") for problem in problems):
+        problems.append(
+            "artifact: frozen evidence changed. Regenerating an artifact is a "
+            "deliberate act: rebind the committed manifest in the same pull request "
+            "with `python paper/src/make-provenance.py` on a clean checkout."
+        )
+    return problems
+
+
+def regenerated_manifest() -> tuple[dict | None, str]:
+    """Write a fresh manifest for this tree into a temporary file and read it."""
+    with tempfile.TemporaryDirectory(prefix="sharpebench-provenance-") as raw:
+        out = Path(raw) / "provenance.json"
+        completed = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("make-provenance.py")), "--out", str(out)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if completed.returncode != 0 or not out.is_file():
+            return None, (completed.stderr or completed.stdout).strip()
+        return json.loads(out.read_text(encoding="utf-8")), completed.stdout.strip()
+
+
+def lag(committed: dict, fresh: dict) -> str:
+    """How far the committed source record trails the tree, for the log only."""
+    before = {item["path"]: item["sha256"] for item in committed.get("source_files", [])}
+    after = {item["path"]: item["sha256"] for item in fresh["source_files"]}
+    changed = sum(1 for path in after if path in before and before[path] != after[path])
+    added = len(set(after) - set(before))
+    removed = len(set(before) - set(after))
+    return (
+        f"the committed manifest's source record trails this tree by {changed} changed, "
+        f"{added} added and {removed} removed file(s); the release rebinds it"
+    )
+
+
+def report(problems: list[str], ok: str) -> int:
     if problems:
         print("\n".join(problems))
         print(f"\nFAIL: {len(problems)} provenance problem(s)")
         return 1
-    print(
-        f"OK: {len(recorded_sources)} sources and "
-        f"{len(recorded_artifacts)} artifacts match the tree"
-    )
+    print(ok)
     return 0
 
 
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--tree",
+        action="store_true",
+        help=(
+            "pull-request mode: regenerate the manifest for this tree in a temporary "
+            "file and validate it, and require the committed manifest's frozen "
+            "artifacts to match. Without it, the committed manifest must describe "
+            "this tree exactly, which the release path requires."
+        ),
+    )
+    args = parser.parse_args(argv)
+    if not MANIFEST.is_file():
+        print(f"missing manifest: {MANIFEST}", file=sys.stderr)
+        return 2
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+    if not args.tree:
+        return report(
+            validate(manifest),
+            f"OK: {len(manifest['source_files'])} sources and "
+            f"{len(manifest['artifacts'])} artifacts match the tree",
+        )
+
+    problems = [f"committed: {problem}" for problem in validate_committed_evidence(manifest)]
+    fresh, log = regenerated_manifest()
+    if fresh is None:
+        problems.append(f"regenerated: make-provenance.py refused this tree: {log}")
+        return report(problems, "")
+    problems += [f"regenerated: {problem}" for problem in validate(fresh)]
+    if not problems:
+        print(lag(manifest, fresh))
+    return report(
+        problems,
+        f"OK: a manifest regenerated from this tree validates "
+        f"({len(fresh['source_files'])} sources, {len(fresh['artifacts'])} artifacts), "
+        "and the committed manifest's frozen artifacts match",
+    )
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))
