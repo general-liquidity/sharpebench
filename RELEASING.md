@@ -124,9 +124,14 @@ reviewers, branch restrictions) to the publishing steps. Their names must match 
      [`npm/mcp/package.json`](npm/mcp/package.json) (and the MCP package's
      `@general-liquidity/sharpebench` dependency range if you want it pinned to the
      new kernel).
-2. Finish and push the `[Unreleased]` section of `CHANGELOG.md`. The driver
-   promotes it and adds both compare links inside the isolated release tree; it
-   refuses notes that exist only in the operator's checkout.
+2. Check the release notes: the `[Unreleased]` section of `CHANGELOG.md` plus
+   the fragments in [`changelog.d/`](changelog.d/README.md), which pull requests
+   add instead of editing `CHANGELOG.md`. `python scripts/changelog_fragments.py
+   preview` prints the section as the release will write it. Inside the isolated
+   release tree the driver folds every fragment into `[Unreleased]`, deletes the
+   fragment files, promotes the section and adds both compare links, all in its
+   `docs(changelog)` commit. It refuses notes or fragments that exist only in the
+   operator's checkout, and a fragment that does not parse.
 3. Run the green checks first (CI does too, but cargo-release won't):
    ```bash
    cargo test --workspace && cargo clippy --workspace --all-targets && cargo deny check
@@ -149,6 +154,17 @@ reviewers, branch restrictions) to the publishing steps. Their names must match 
    records a dirty generation and the tagged tree fails its own provenance gate.
    That is what happened to v0.14.1, whose tag `d44c15a` is red on the
    `paper evidence provenance` job for exactly this reason.
+
+   This rebind is the only place the committed manifest is regenerated. Pull
+   requests do not commit one: CI regenerates a manifest from each pull
+   request's tree in a temporary file and validates that
+   (`check-provenance.py --tree`), so between releases the committed source
+   record trails main. The strict check, `check-provenance.py` with no argument,
+   gates the release three times: the driver runs it after the rebind, the
+   `isolated release rehearsal` job runs the whole cut on every code pull
+   request and every push to main, and `release.yml` runs it through
+   `release.py verify-tag` on the tagged tree before anything publishes. The
+   release commit's own `ci.yml` run covers macOS and Windows as well as Linux.
    The tag triggers `release.yml`: the binary is built + attached to the Release
    always; the `crates` / `npm` jobs run if their `PUBLISH_*` variable is `true`.
    (Or run the workflow manually from the Actions tab via *workflow_dispatch*.)
