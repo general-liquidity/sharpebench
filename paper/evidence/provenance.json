@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "735b9cca462afdf7ce9abba3829c8b230b5afb3e",
+  "generated_at_head": "7299c0708c37d8264a3c4fb6d7b5e3083d714778",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -1028,11 +1028,11 @@
     },
     {
       "path": "crates/sharpebench-harness/examples/llm_field_eval.rs",
-      "sha256": "aec96802e80efd9a8cc6f1509ed010e349f82b90a5aa2f4b81a122491baabba2"
+      "sha256": "9bfed57debfae79cf78e04215e08602733de10293c39dd9146fd1963bad9ed1e"
     },
     {
       "path": "crates/sharpebench-harness/examples/local_open_weight_field_eval.rs",
-      "sha256": "c40415e513b9989ffab521bb56540d204e2029fe994d4c5459e752f802943f14"
+      "sha256": "2e01448533de548136be62e75f9570a1fcdaa916a76b7a4715ef7084f3c42a67"
     },
     {
       "path": "crates/sharpebench-harness/examples/luck_floor_1000.rs",
@@ -1148,7 +1148,11 @@
     },
     {
       "path": "crates/sharpebench-harness/src/lib.rs",
-      "sha256": "ecd1b893a6070ac3a795c4eb4715f3ef521dfc1c86eb630d02aaaaa3528cba56"
+      "sha256": "ea6ce889a779a9f4be841e9c711225e55dcb98c82c2dc0aa8cc7e38ea579eebc"
+    },
+    {
+      "path": "crates/sharpebench-harness/src/model_family.rs",
+      "sha256": "ec26d1267aa32e1fbbaec87ad99744194ea4d95a83a9a7b7b57ee706889eab42"
     },
     {
       "path": "crates/sharpebench-harness/src/perturb.rs",
@@ -1229,6 +1233,10 @@
     {
       "path": "crates/sharpebench-harness/tests/journal_schema_rollback.rs",
       "sha256": "a591cd85fbc786bbd12c60abb76900c9fd23f1c67297e85c05aefa23cb7cc1fd"
+    },
+    {
+      "path": "crates/sharpebench-harness/tests/model_family.rs",
+      "sha256": "99ddae963a7f0ebea84d3ef16cbcad3790f9b752fce4e84c6019cf8ec1986860"
     },
     {
       "path": "crates/sharpebench-harness/tests/overlapping_windows.rs",
@@ -2116,5 +2124,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "bbd4248d1550bc1ef46e84215fb8293708d2820155e210d7be44ad9de3281cb5"
+  "source_snapshot_sha256": "0c2b82f3246234db641fac076022314fc5faa9d82cf8b5593715cb761a4d30ef"
 }
