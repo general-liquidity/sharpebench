@@ -41,6 +41,7 @@ READ_BY_TESTS = frozenset(
         "README.md",
         "CHANGELOG.md",
         "docs/CORRECTIONS.md",
+        "docs/GOVERNANCE.md",
         "docs/book/src/methodology-pass-k.md",
         "docs/book/src/model-gateway.md",
     }
