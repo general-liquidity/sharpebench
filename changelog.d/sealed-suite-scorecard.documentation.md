@@ -1,0 +1,1 @@
+- docs: add the Sealed Suite self-audit with checked controls and the remaining human-review gate.
