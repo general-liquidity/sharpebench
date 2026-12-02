@@ -70,7 +70,8 @@ A hit refuses the run. The refusal lists every occurrence with its path,
 carries one `burned` retirement cause per case, built from the first hit by the
 retirement module above. Any other defect refuses too, with a typed code: an
 empty manifest, no sealed case, a duplicate case, a case id shorter than eight
-characters (it would match unrelated text), a malformed canary, and a declared
+characters (it would match unrelated text) or padded with whitespace (it would
+miss the bare id), a malformed canary, and a declared
 path that is missing, unreadable, a symbolic link or holds no file. A clean
 scan reports the files and bytes it read.
 
