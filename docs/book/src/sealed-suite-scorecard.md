@@ -1,16 +1,18 @@
 # Sealed Suite self-audit
 
-This page scores SharpeBench against the Sealed Suite framework (TestMu AI,
-2026), a checklist for keeping eval cases and their answers out of reach of the
-system under test. The framework has four seals: sealed cases, independent
+This page applies the [Sealed Suite framework](https://www.testmuai.com/blog/benchmark-contamination/)
+from TestMu AI (2026) to SharpeBench. It is an engineering self-audit, not an
+independent assessment or a record of a live holdout run. The framework has four seals: sealed cases, independent
 authorship, deterministic-first grading with control answers, and a hashed
 evidence record kept by the deployer. It scores twelve items, one point each.
 Items 1, 6, 10 and 12 are gate items, one per seal. Its rule: if any gate item
 is missed, or fewer than 9 of 12 items are met, the suite's scores are
 indicative and are not release evidence.
 
-Scored against source snapshot [849ac75e0d0f](https://github.com/general-liquidity/sharpebench/tree/849ac75e0d0f3d8bdc2b8cf3ff48ad1f50b7dbab) (2026-12-02). Only `met` scores a point. Partial, not
-met and not applicable score zero.
+Scored against source snapshot [849ac75e0d0f](https://github.com/general-liquidity/sharpebench/tree/849ac75e0d0f3d8bdc2b8cf3ff48ad1f50b7dbab) (2026-12-02).
+Only `met` scores a point. Partial, not met and not applicable score zero.
+When the framework asks for evidence from a release or a live holdout, an
+implemented mechanism alone does not count.
 
 In SharpeBench a sealed case is a forward window: the market data an entrant is
 scored on does not exist when its image is committed. The public datasets under
@@ -30,16 +32,16 @@ scored on does not exist when its image is committed. The public datasets under
 | 8 | Most verdicts come from deterministic checks on the end state. | no | met | Every verdict comes from the scoring kernel over the recorded return track and order log; golden boards pin its bytes. Every field-eval row is labelled `grading: "deterministic_exempt"` (#209, `crates/sharpebench-harness/src/model_family.rs`, `a_deterministic_grader_is_exempt_whatever_the_agent`). | |
 | 9 | Any model-based judge comes from a family other than the agent's and is checked against human labels. | no | met | No model grades a SharpeBench score. Should one be added, `model_family::headline` refuses a `self_graded` or unknown-family verdict as a headline claim (`tests/model_family.rs`, `the_headline_gate_refuses_self_graded_and_unknown_with_a_code`), and every model in the hosted field must declare a family (`every_declared_model_has_a_declared_family` in `examples/llm_field_eval.rs`). | No model judge is used for benchmark scoring. The paper's review seats have unknown families, so no review verdict counts as independent (`paper/review/seat-register.json`, `the_paper_review_seats_have_unknown_families_and_no_headline_use`). |
 | 10 | Control answers exist, lazy and wrong ones among them, and the grader fails them. | yes | met | Floor rows with no skill by construction must each get their typed non-skill verdict beside a skilled reference (`floor_rows.rs`, `no_floor_row_is_rank_eligible_or_skill_supported`); the frozen exploit registry runs twelve known attacks and requires each to stay refused (`crates/sharpebench-joint-gate/tests/exploit_registry.rs`, `every_row_is_live_and_keeps_its_verdict`); question families are graded against oracle, answer-nothing, refuse-all and shortcut agents (`the_oracle_passes_every_unit_and_no_floor_passes_any`). | |
-| 11 | Each sealed case runs several times per release, and pass^k is reported, not only a single-run pass rate. | no | met | `PassMode::All` is the default: every run must clear the per-run bar (`crates/sharpebench-core/src/pass_k.rs`; tests `lucky_high_return_fails_pass_k` in `composite.rs`, `lucky_agent_fails_pass_k` in `disqualification.rs`). A forward window scores each entrant over `execution_seeds_per_window` seeds. | pass^k counts runs that cleared the bar; it is a pass rate, not a win rate. |
-| 12 | Each suite version is hashed, and every release record names the suite hash it passed. | yes | met | The signed window header binds `score_config_sha256`, `scorer_artifact_sha256` and `replay_dataset_sha256`, and a relabelled window fails verification (`crates/sharpebench-arena/tests/execution_identity.rs`, `a_window_relabelled_with_other_execution_settings_fails_verification`). The provenance manifest binds the frozen data and windows (`paper/evidence/provenance.json`, `paper/src/check-provenance.py`); a retirement moves the case list to a new suite version (`case_retirement.rs`, `the_next_suite_excludes_retired_cases_and_adds_replacements`). | |
+| 11 | Each sealed case runs several times per release, and pass^k is reported, not only a single-run pass rate. | no | partial | `PassMode::All` is the default: every run must clear the per-run bar (`crates/sharpebench-core/src/pass_k.rs`; tests `lucky_high_return_fails_pass_k` in `composite.rs`, `lucky_agent_fails_pass_k` in `disqualification.rs`). A forward window scores each entrant over `execution_seeds_per_window` seeds. | The all-pass rule requires all k runs to clear the bar. No sealed case has run through a release, so there is no release-level pass^k to report. |
+| 12 | Each suite version is hashed, and every release record names the suite hash it passed. | yes | partial | The signed window header binds `score_config_sha256`, `scorer_artifact_sha256` and `replay_dataset_sha256`, and a relabelled window fails verification (`crates/sharpebench-arena/tests/execution_identity.rs`, `a_window_relabelled_with_other_execution_settings_fails_verification`). The provenance manifest binds the frozen data and windows (`paper/evidence/provenance.json`, `paper/src/check-provenance.py`); a retirement moves the case list to a new suite version (`case_retirement.rs`, `the_next_suite_excludes_retired_cases_and_adds_replacements`). | Hashed suite and window records are implemented. No release record demonstrates a passing sealed suite yet. |
 
-**Score: 9 of 12** (items 1, 2, 4, 7, 8, 9, 10, 11 and 12). Gate items 1,
-10 and 12 are met. Item 6 remains partial.
+**Score: 7 of 12** (items 1, 2, 4, 7, 8, 9 and 10). Gate items 1 and 10
+are met. Items 6 and 12 remain partial.
 
 **Verdict.** SharpeBench scores remain indicative under this framework.
-Every gate must be met, including item 6. The review mechanism now records
-what the owner approves. No approval has yet been recorded, and the
-forward-window opening path does not enforce it.
+The review mechanism records what the owner approves, but no approval has
+been recorded and forward-window opening does not enforce it. A release must
+also demonstrate a sealed suite run and retain its suite hash.
 
 ## Leak checks and the public-versus-sealed gap
 
