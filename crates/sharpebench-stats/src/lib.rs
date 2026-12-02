@@ -118,6 +118,7 @@ pub use opt_in_diagnostics::{
 pub use paired_binary::{
     holm_exact, holm_z, mcnemar_exact_upper, noninferiority_design_floor, tango_bounds, tango_z,
     tango_z_critical, Alpha, ExactLimitExceeded, ExactProbability, HolmExact, HolmZ, Margin,
+    ProbabilityAboveOne,
 };
 pub use selection::{
     percentile_selection, selection_robustness, stationary_bootstrap_path, CandidateUtility,

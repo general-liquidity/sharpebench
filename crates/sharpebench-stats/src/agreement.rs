@@ -49,6 +49,8 @@
 //!   by the midrank convention, i.e. Pearson correlation of the tied ranks
 //!   (Kendall, M. G., *Rank Correlation Methods*, 1948).
 
+use std::cmp::Ordering;
+
 use crate::validation::{finite_observations, StatisticalError};
 
 /// Turn continuous severities into decisions at a threshold.
@@ -289,10 +291,25 @@ impl WilsonConfidence {
     /// A two-sided level. `level` must be finite and in (0, 1).
     ///
     /// The quantile is [`crate::stats::norm_ppf`] at `0.5 + level / 2`, the
-    /// frozen Acklam approximation, whose relative error is about 1e-9. The
-    /// level 0.95 returns [`Self::NINETY_FIVE`], so the two spellings of a 95%
-    /// interval cannot disagree in the last bits. Refused when the quantile
-    /// is not a finite positive number: a level so close to 1 that
+    /// frozen Acklam approximation (relative error about 1e-9), scaled by
+    /// `Z_95 / norm_ppf(0.975)` so that the curve passes through the exact
+    /// 95% quantile that [`Self::NINETY_FIVE`] carries. Unscaled, Acklam reads
+    /// 1.6e-9 above that constant at 0.975, so a level just below 0.95 asked
+    /// for a wider interval than 95% and the quantile jumped at 0.95. The
+    /// scale moves every other level by a relative 8e-10, inside Acklam's own
+    /// error. A level below 0.95 is then capped at the 95% quantile and one
+    /// above it floored there, so rounding noise in the last bits cannot
+    /// reverse the order across the join.
+    ///
+    /// Away from the join the quantile rises with the level at any step whose
+    /// true effect exceeds the approximation's rounding noise. Between two
+    /// adjacent doubles that noise (up to about 1e-12 in the quantile) can
+    /// exceed the true change, so the order there is not guaranteed; it was
+    /// not before the anchor either.
+    ///
+    /// The level 0.95 returns [`Self::NINETY_FIVE`], so the two spellings of
+    /// a 95% interval cannot disagree in the last bits. Refused when the
+    /// quantile is not a finite positive number: a level so close to 1 that
     /// `0.5 + level / 2` rounds to 1, or so close to 0 that it rounds to 0.5.
     pub fn new(level: f64) -> Result<Self, StatisticalError> {
         if !(level.is_finite() && level > 0.0 && level < 1.0) {
@@ -301,10 +318,15 @@ impl WilsonConfidence {
                 requirement: "must be finite and in (0, 1)",
             });
         }
-        if level == Self::NINETY_FIVE.level {
-            return Ok(Self::NINETY_FIVE);
-        }
-        let z = crate::stats::norm_ppf(0.5 + level / 2.0);
+        let anchor = Z_95 / crate::stats::norm_ppf(0.975);
+        let scaled = crate::stats::norm_ppf(0.5 + level / 2.0) * anchor;
+        // NaN never arises here (the level is finite and inside (0, 1)), and
+        // an infinite quantile passes through min and max unchanged.
+        let z = match level.total_cmp(&Self::NINETY_FIVE.level) {
+            Ordering::Equal => return Ok(Self::NINETY_FIVE),
+            Ordering::Less => scaled.min(Z_95),
+            Ordering::Greater => scaled.max(Z_95),
+        };
         if !(z.is_finite() && z > 0.0) {
             return Err(StatisticalError::InvalidParameter {
                 name: "level",
@@ -328,15 +350,47 @@ impl WilsonConfidence {
 /// Wilson score interval for `hits` successes in `total` trials at a declared
 /// two-sided confidence level.
 ///
-/// The construction and clamping are those of [`wilson_interval_95`], with the
-/// quantile taken from `confidence`. `None` when `total` is 0 or
-/// `hits > total`.
+/// At [`WilsonConfidence::NINETY_FIVE`] this is [`wilson_interval_95`], bit for
+/// bit. At any other level the construction and clamping are the same, with
+/// the quantile taken from `confidence`, and two further steps keep the
+/// interval monotone in the level:
+///
+/// - With no hit the lower bound is exactly 0, and with every trial a hit the
+///   upper bound is exactly 1. The formula reaches those values only up to
+///   rounding: `center - spread` can leave 1e-17 where the true bound is 0, and
+///   that residue moves with the quantile, so a wider level could read as
+///   narrower in the last bits.
+/// - A level below 95% is kept inside the 95% interval and a level above it
+///   kept around it. `wilson_interval_95` is frozen and carries its own
+///   rounding residue (0 of 20 has a lower bound of 1.1e-17), so the join
+///   cannot be made exact on that side; it is made exact on this one.
+///
+/// `None` when `total` is 0 or `hits > total`.
 pub fn wilson_interval(
     hits: usize,
     total: usize,
     confidence: WilsonConfidence,
 ) -> Option<ProportionInterval> {
-    wilson_interval_at_z(hits, total, confidence.z)
+    let formula = wilson_interval_at_z(hits, total, confidence.z)?;
+    let at_95 = wilson_interval_95(hits, total)?;
+    let lower = if hits == 0 { 0.0 } else { formula.lower };
+    let upper = if hits == total { 1.0 } else { formula.upper };
+    Some(
+        match confidence
+            .level
+            .total_cmp(&WilsonConfidence::NINETY_FIVE.level)
+        {
+            Ordering::Equal => at_95,
+            Ordering::Less => ProportionInterval {
+                lower: lower.max(at_95.lower),
+                upper: upper.min(at_95.upper),
+            },
+            Ordering::Greater => ProportionInterval {
+                lower: lower.min(at_95.lower),
+                upper: upper.max(at_95.upper),
+            },
+        },
+    )
 }
 
 /// The shared body. The expression order is the one `wilson_interval_95` has
