@@ -50,7 +50,7 @@ pub enum BurnSource {
 }
 
 /// What was found where it must not be.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BurnMarker {
     /// The case's canary token.
