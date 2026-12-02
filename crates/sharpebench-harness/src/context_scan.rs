@@ -211,7 +211,7 @@ fn lower_hex(s: &str, len: usize) -> bool {
     s.len() == len && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
-fn check_sealed(sealed: &SealedCases) -> Result<(), ContextRefusal> {
+pub(crate) fn check_sealed(sealed: &SealedCases) -> Result<(), ContextRefusal> {
     if sealed.schema_version != SEALED_CASES_SCHEMA {
         return Err(ContextRefusal::UnknownSealedSchema(
             sealed.schema_version.clone(),
