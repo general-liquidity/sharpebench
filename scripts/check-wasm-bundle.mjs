@@ -364,6 +364,12 @@ function interrogate(dir) {
 const name = path.relative(REPO, COMMITTED) || COMMITTED;
 const workDir = mkdtempSync(path.join(tmpdir(), "sharpebench-bundle-"));
 try {
+  process.exitCode = checkBundle(workDir);
+} finally {
+  rmSync(workDir, { recursive: true, force: true, maxRetries: 5 });
+}
+
+function checkBundle(workDir) {
   const fresh = path.join(workDir, "pkg");
   execFileSync(
     "wasm-pack",
@@ -429,7 +435,7 @@ try {
     console.error("");
     console.error("FAIL the battery no longer reaches a branch it is meant to drive");
     for (const line of unreached) console.error(`     ${line}`);
-    process.exit(1);
+    return 1;
   }
 
   if (stampMismatch.length === 0 && missedGoldens.length === 0 && divergent.length === 0 && uncovered.length === 0) {
@@ -447,7 +453,7 @@ try {
       console.log(`     records, so a docs-only edit above a panic site moves it. That is reported,`);
       console.log(`     not failed.`);
     }
-    process.exit(0);
+    return 0;
   }
 
   console.error("");
@@ -459,7 +465,7 @@ try {
     console.error("     on every input in the battery are taken as equivalent, so an export the");
     console.error("     battery never calls is unguarded. Add calls for the exports above to");
     console.error("     `battery()` in this file, including its refusal paths.");
-    process.exit(1);
+    return 1;
   }
   console.error(`FAIL ${name} does not answer like the bundle this tree builds`);
   for (const fn of uncovered) console.error(`     uncovered export (battery incomplete): ${fn}`);
@@ -489,7 +495,5 @@ try {
     console.error("     version lands here and nowhere else. Rebuild and commit the bundle; if the");
     console.error("     committed bundle is the intended one, this source tree is what moved.");
   }
-  process.exit(1);
-} finally {
-  rmSync(workDir, { recursive: true, force: true, maxRetries: 5 });
+  return 1;
 }
