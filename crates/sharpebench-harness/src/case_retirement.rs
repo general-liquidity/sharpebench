@@ -269,7 +269,7 @@ pub enum RetirementRefusal {
     DuplicateCase(String),
     /// Two records cite the same corrections-log entry.
     DuplicateCorrection(String),
-    /// A replacement that is retired in the same version.
+    /// A replacement that a record in the ledger retires, in any version.
     ReplacementRetired {
         case_id: String,
         replacement: String,
@@ -320,7 +320,7 @@ impl fmt::Display for RetirementRefusal {
                 replacement,
             } => write!(
                 f,
-                "case {case_id} is replaced by {replacement}, which is retired in the same version"
+                "case {case_id} is replaced by {replacement}, which the ledger retires"
             ),
             Self::DuplicateInSuite(id) => write!(f, "the suite lists case {id} twice"),
             Self::NotInSuite(id) => write!(f, "case {id} is not in the current suite"),
@@ -531,7 +531,7 @@ pub struct RetirementLedger {
 
 impl RetirementLedger {
     /// Check every record and the set as a whole: one record per case, one per
-    /// correction, and no replacement that is itself retired in the same version.
+    /// correction, and no replacement that any record retires.
     pub fn new(records: Vec<RetirementRecord>) -> Result<Self, RetirementRefusal> {
         let mut cases = BTreeSet::new();
         let mut corrections = BTreeSet::new();
@@ -547,11 +547,12 @@ impl RetirementLedger {
             }
         }
         for record in &records {
-            let retired_alongside = records.iter().any(|other| {
-                other.case_id == record.replacement_case_id
-                    && other.effective_in == record.effective_in
-            });
-            if retired_alongside {
+            // A replacement retired by any record, in this version or an
+            // earlier one, would bring a burned or saturated case back.
+            let retired_anywhere = records
+                .iter()
+                .any(|other| other.case_id == record.replacement_case_id);
+            if retired_anywhere {
                 return Err(RetirementRefusal::ReplacementRetired {
                     case_id: record.case_id.clone(),
                     replacement: record.replacement_case_id.clone(),
