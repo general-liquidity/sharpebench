@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "fb11e15f2d84006fca0a267510d71795af5207cd",
+  "generated_at_head": "573641eb82a6dcd740c8d543c5da395a04033be4",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -459,10 +459,6 @@
       "sha256": "0356f33076fb5e2536357d900911337580e940a82d4e0cb7cc19d0d65ade3814"
     },
     {
-      "path": "crates/sharpebench-cli/src/context_scan_cmd.rs",
-      "sha256": "40b64918c67d186f2f11ccbea965aac46426389aaef68cb83b39c014da4cffec"
-    },
-    {
       "path": "crates/sharpebench-cli/src/csv_columns.rs",
       "sha256": "c841bfdd88706b6b5fe5b59ba5611fcce3d8107d564dfecff853e450cec42a3a"
     },
@@ -504,7 +500,7 @@
     },
     {
       "path": "crates/sharpebench-cli/src/main.rs",
-      "sha256": "dc3244241b604cb9690f01551da8a2dd1ef70190649111874d2f2f76643c1d8d"
+      "sha256": "e5d1df1c8252d86da05d55d44e0c07891abbeb1e156a6245cd10133917dfa8be"
     },
     {
       "path": "crates/sharpebench-cli/src/regrade_cmd.rs",
@@ -577,10 +573,6 @@
     {
       "path": "crates/sharpebench-cli/tests/contamination_probe_cli.rs",
       "sha256": "c0bbebafd3d11b67fdefd8b40a52eba26195454117e37fbcbabadcbebaddea48"
-    },
-    {
-      "path": "crates/sharpebench-cli/tests/context_scan_cli.rs",
-      "sha256": "af0c3b11780a7cabf68e6b757aec985f556dbdb16c4226889c4c97f59c958ef7"
     },
     {
       "path": "crates/sharpebench-cli/tests/decision_stability_cli.rs",
@@ -1036,11 +1028,11 @@
     },
     {
       "path": "crates/sharpebench-harness/examples/llm_field_eval.rs",
-      "sha256": "9bfed57debfae79cf78e04215e08602733de10293c39dd9146fd1963bad9ed1e"
+      "sha256": "aec96802e80efd9a8cc6f1509ed010e349f82b90a5aa2f4b81a122491baabba2"
     },
     {
       "path": "crates/sharpebench-harness/examples/local_open_weight_field_eval.rs",
-      "sha256": "2e01448533de548136be62e75f9570a1fcdaa916a76b7a4715ef7084f3c42a67"
+      "sha256": "c40415e513b9989ffab521bb56540d204e2029fe994d4c5459e752f802943f14"
     },
     {
       "path": "crates/sharpebench-harness/examples/luck_floor_1000.rs",
@@ -1088,11 +1080,11 @@
     },
     {
       "path": "crates/sharpebench-harness/src/case_families.rs",
-      "sha256": "c16060e6a2d20f67bea81f810be18c0685bf298ff3f1124ddca1126c28c6541d"
+      "sha256": "a9948a5ae0be9e9d50c0435413936fc0ebdda7550ad0fdbb15d9ebe8545cd344"
     },
     {
       "path": "crates/sharpebench-harness/src/case_retirement.rs",
-      "sha256": "10263c5ae3124b1415675be8b1eb02d6c07ff15a6f0d44bd28051aaf11cfc716"
+      "sha256": "33c4ab4e6a6cf257a0bcda21e9d126ce3f3ff67a92447a3b6a6ad721d314867b"
     },
     {
       "path": "crates/sharpebench-harness/src/checkpoint.rs",
@@ -1101,10 +1093,6 @@
     {
       "path": "crates/sharpebench-harness/src/contamination_probe.rs",
       "sha256": "311e585fdf3c38c19819b755789b0f6ea41e49b2d7484315add56a8dae0b6572"
-    },
-    {
-      "path": "crates/sharpebench-harness/src/context_scan.rs",
-      "sha256": "a9dab5eae00228cb9191c87ae1b788f16173c587da972f78b13193beb163b6a4"
     },
     {
       "path": "crates/sharpebench-harness/src/cost_fairness.rs",
@@ -1117,10 +1105,6 @@
     {
       "path": "crates/sharpebench-harness/src/declared_cutoff.rs",
       "sha256": "55abeb81b05b7097ec8c1c719aa10b8fd1802fabf3a7b36c56c25c1e4ec061f0"
-    },
-    {
-      "path": "crates/sharpebench-harness/src/escalation_cases.rs",
-      "sha256": "c9a9c2d4bb2f4424016ed814ba272d15932822f59c82182e3fa93eecc4693736"
     },
     {
       "path": "crates/sharpebench-harness/src/evidence_mode.rs",
@@ -1160,11 +1144,7 @@
     },
     {
       "path": "crates/sharpebench-harness/src/lib.rs",
-      "sha256": "4e87a12ec9f3d4d7ed98a23850e4729b62776232e9b3af08b3c5f2ceffff462c"
-    },
-    {
-      "path": "crates/sharpebench-harness/src/model_family.rs",
-      "sha256": "ec26d1267aa32e1fbbaec87ad99744194ea4d95a83a9a7b7b57ee706889eab42"
+      "sha256": "f3e34715de5f9ddbdb7c6da5d3fe4ef303f01462183a589f376bf0172b0a3a8f"
     },
     {
       "path": "crates/sharpebench-harness/src/perturb.rs",
@@ -1203,16 +1183,8 @@
       "sha256": "be731ef7c8f316d0f39c263517c1fe08bb0cf2a9f765c2de9be1e2739fd998b8"
     },
     {
-      "path": "crates/sharpebench-harness/tests/context_scan.rs",
-      "sha256": "02d6258fe7a130f3ce2b57d0810ac80683a8f4eae65d2eca2f2ba28ace0bf850"
-    },
-    {
       "path": "crates/sharpebench-harness/tests/dispersion_vote_columns.rs",
       "sha256": "b9c97f03def1f1af5ec7e7da73645d3e1b77f1e650c93619f78c273112d59535"
-    },
-    {
-      "path": "crates/sharpebench-harness/tests/escalation_cases.rs",
-      "sha256": "e345788efdc5b1a7893016859e74e39937bbe38cf99ee23ce1ce4e7ef3079d79"
     },
     {
       "path": "crates/sharpebench-harness/tests/evidence_fields_no_clone_merges.rs",
@@ -1249,10 +1221,6 @@
     {
       "path": "crates/sharpebench-harness/tests/journal_schema_rollback.rs",
       "sha256": "a591cd85fbc786bbd12c60abb76900c9fd23f1c67297e85c05aefa23cb7cc1fd"
-    },
-    {
-      "path": "crates/sharpebench-harness/tests/model_family.rs",
-      "sha256": "99ddae963a7f0ebea84d3ef16cbcad3790f9b752fce4e84c6019cf8ec1986860"
     },
     {
       "path": "crates/sharpebench-harness/tests/overlapping_windows.rs",
@@ -2156,5 +2124,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "f4c92e917ad3dd0624c65b3661718dc3694120b714967a1a3b41909e2662f82b"
+  "source_snapshot_sha256": "3c8b073c12a107cb9f38ffcea9483c396be74502c956a5f03b731ae796333fd6"
 }
