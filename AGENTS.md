@@ -60,8 +60,12 @@ convenience:
 - `sharpebench-core` stays pure: no I/O, no system clock, no ambient
   randomness. `#![forbid(unsafe_code)]` at every workspace package root; the
   published PyO3 binding is the disclosed exception.
-- Bind provenance on a clean candidate before pushing: `python
-  paper/src/make-provenance.py`, then `python paper/src/check-provenance.py`.
+- Do not commit a provenance rebind or edit `CHANGELOG.md` in a pull request.
+  The release driver rebinds `paper/evidence/provenance.json` once per release;
+  a pull request checks `python paper/src/check-provenance.py --tree` on a
+  clean checkout. Rebind in the pull request only when it regenerates a frozen
+  artifact. Changelog entries go in `changelog.d/<pr-or-branch>.<section>.md`;
+  see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Commands
 
@@ -72,7 +76,8 @@ cargo test --workspace --exclude xtask   # xtask needs OpenSSL dev files
 python -m unittest paper/src/test_provenance.py
 python -m unittest paper/src/test_sweep_grid.py
 python -m unittest paper/src/test_kernel_stats.py
-python paper/src/check-provenance.py
+python paper/src/check-provenance.py --tree
+python scripts/changelog_fragments.py check
 python scripts/check-lean-scope.py
 ```
 

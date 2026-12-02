@@ -10,6 +10,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -163,6 +164,82 @@ class ReleaseDriverTests(unittest.TestCase):
                 "docs(changelog): prepare v0.2.0",
             )
 
+    def _fragment_repo(self, root: Path) -> None:
+        (root / "CHANGELOG.md").write_text(
+            "# Changelog\n\n"
+            "[Unreleased]: https://example.test/v0.1.0...HEAD\n\n"
+            "## [Unreleased]\n\n"
+            "## [0.1.0] - 2026-01-01\n\n"
+            "[0.1.0]: https://example.test/v0.1.0\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        (root / "changelog.d").mkdir()
+        (root / "changelog.d" / "README.md").write_text("# fragments\n", encoding="utf-8")
+        (root / "changelog.d" / "7-thing.added.md").write_text(
+            "- core: an added thing\n", encoding="utf-8", newline="\n"
+        )
+        (root / "changelog.d" / "8-bug.fixed.md").write_text(
+            "- core: a fixed bug\n", encoding="utf-8", newline="\n"
+        )
+        release.run(root, "git", "init", "--quiet", "--initial-branch=main")
+        release.run(root, "git", "add", "CHANGELOG.md", "changelog.d")
+        release.run(root, "git", "commit", "--quiet", "-m", "initial")
+
+    def test_fragments_are_promoted_and_deleted_in_the_changelog_commit(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="sharpebench-release-test-") as raw:
+            root = Path(raw)
+            self._fragment_repo(root)
+            # Fragments alone are a release's notes: the base check accepts them.
+            release.require_pushed_changelog(root, "HEAD")
+
+            release.prepare_changelog(root, "0.1.0", "0.2.0")
+
+            text = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+            promoted = text.split("## [0.2.0]", 1)[1].split("## [0.1.0]", 1)[0]
+            self.assertIn("### Added\n\n- core: an added thing", promoted)
+            self.assertIn("### Fixed\n\n- core: a fixed bug", promoted)
+            unreleased = text.split("## [Unreleased]", 1)[1].split("## [0.2.0]", 1)[0]
+            self.assertEqual(unreleased.strip(), "")
+            self.assertEqual(
+                sorted(path.name for path in (root / "changelog.d").iterdir()), ["README.md"]
+            )
+            changed = release.git(root, "show", "--name-status", "--format=", "HEAD")
+            self.assertEqual(
+                sorted(changed.splitlines()),
+                [
+                    "D\tchangelog.d/7-thing.added.md",
+                    "D\tchangelog.d/8-bug.fixed.md",
+                    "M\tCHANGELOG.md",
+                ],
+            )
+            self.assertEqual(release.git(root, "status", "--porcelain"), "")
+
+    def test_an_unpushed_fragment_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="sharpebench-release-test-") as raw:
+            root = Path(raw)
+            self._fragment_repo(root)
+            (root / "changelog.d" / "9-local.fixed.md").write_text("- local only\n", encoding="utf-8")
+            with self.assertRaisesRegex(release.ReleaseError, "changelog.d fragments differ"):
+                release.require_pushed_changelog(root, "HEAD")
+
+    def test_no_entries_and_no_fragments_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="sharpebench-release-test-") as raw:
+            root = Path(raw)
+            self._fragment_repo(root)
+            release.run(root, "git", "rm", "--quiet", "changelog.d/7-thing.added.md", "changelog.d/8-bug.fixed.md")
+            release.run(root, "git", "commit", "--quiet", "-m", "drop")
+            with self.assertRaisesRegex(release.ReleaseError, "no fragment"):
+                release.require_pushed_changelog(root, "HEAD")
+
+    def test_a_malformed_fragment_refuses_the_cut(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="sharpebench-release-test-") as raw:
+            root = Path(raw)
+            self._fragment_repo(root)
+            (root / "changelog.d" / "9-bad.fixed.md").write_text("not a bullet\n", encoding="utf-8")
+            with self.assertRaisesRegex(release.ReleaseError, "changelog fragment refused"):
+                release.prepare_changelog(root, "0.1.0", "0.2.0")
+
 
 def _workspace_crates() -> dict[str, dict]:
     """Every workspace member's manifest, keyed by package name."""
@@ -253,6 +330,14 @@ class NpmReleaseGateTests(unittest.TestCase):
         self.assertLess(mcp.index("npm test"), mcp.index("npm publish --access public"))
 
 
+class FullMatrixReleaseGateTests(unittest.TestCase):
+    def test_only_main_push_ci_can_authorize_publishing_the_exact_commit(self) -> None:
+        text = (release.ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        job = text.split("\n  require_green_ci:\n", 1)[1].split("\n  binary:\n", 1)[0]
+        query = next(line for line in job.splitlines() if 'QUERY="' in line)
+        self.assertIn('runs?head_sha=$RELEASE_COMMIT&branch=main&event=push&', query)
+
+
 class ArenaClockRaceTests(unittest.TestCase):
     """The daily clock commits to main; it must not be able to harm a release."""
 
@@ -311,6 +396,31 @@ class ArenaClockRaceTests(unittest.TestCase):
 
         self.assertEqual(commit, tagged)
         self.assertFalse([p for p in problems if "origin/main" in p], problems)
+
+    def test_rehearsal_keeps_its_candidate_when_main_advances(self) -> None:
+        self._commit(self.tree, "Cargo.toml", '[workspace.package]\nversion = "9.9.8"\n', "version")
+        self._commit(self.tree, "paper/src/check-provenance.py", "pass\n", "stub provenance")
+        base = self._commit(
+            self.tree, "CHANGELOG.md", "## [Unreleased]\n\n- A fix.\n", "candidate"
+        )
+        self._clock_tick()
+        release.run(self.tree, "git", "fetch", "--quiet", "origin", "main:refs/remotes/origin/main")
+
+        def rebind_only(tree: Path, *_unused: str) -> str:
+            manifest = {
+                "generated_at_head": release.git(tree, "rev-parse", "HEAD"),
+                "generated_at_head_dirty": False,
+            }
+            return self._commit(tree, release.MANIFEST_PATH, json.dumps(manifest), "rebind")
+
+        with (
+            patch.object(release, "require_exploit_registry_clear"),
+            patch.object(release, "cut_release", side_effect=rebind_only),
+            patch.object(release, "surface_version_problems", return_value=[]),
+        ):
+            _, version = release.release(self.tree, "patch", push=False, base_ref=base, fetch=False)
+        self.assertEqual(version, "9.9.9")
+        self.assertEqual(release.git(self.origin, "tag", "--list"), "")
 
     def test_the_clock_state_file_stays_outside_the_provenance_scope(self) -> None:
         spec = importlib.util.spec_from_file_location(
