@@ -12,8 +12,10 @@ name: Mutation
 # than a silent drop, so nothing the diff introduces escapes the gate. A missed
 # mutant in any shard fails that shard and so fails the check. Paired-boundary:
 # a static scan that every public kernel function documenting a numeric domain
-# is named by a boundary test. Both run on every pull request; ci.yml is
-# untouched and stays the release gate.
+# is named by a boundary test. Both are triggered by every pull request; the
+# shards run when the diff changes Rust in the four pure crates and the scan
+# when it changes anything but documentation (scripts/ci-changes.py). ci.yml
+# stays the release gate.
 
 on:
   pull_request:
@@ -27,8 +29,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # `--in-diff` only mutates Rust the diff changes in the four crates below, so
+  # a pull request that changes none has nothing to mutate. The shards are
+  # skipped then instead of taking eight runners to report zero mutants.
+  changes:
+    name: changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+      mutation: ${{ steps.classify.outputs.mutation }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+      - name: Which legs this change needs
+        id: classify
+        run: python3 scripts/ci-changes.py
+
   mutants-in-diff:
     name: cargo-mutants (PR diff · pure crates · shard ${{ matrix.shard }})
+    needs: changes
+    if: needs.changes.outputs.mutation == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -129,6 +151,8 @@ jobs:
 
   paired-boundaries:
     name: paired-boundary gate (documented numeric domains)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

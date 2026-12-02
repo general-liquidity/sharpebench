@@ -211,6 +211,32 @@ fn judge_labels_and_shared_families() {
 }
 
 #[test]
+fn shared_judge_families_use_the_same_resolved_names_as_judge_labels() {
+    let mut reg = SeatRegister {
+        schema_version: SEAT_REGISTER_SCHEMA.into(),
+        subject: "synthetic review".into(),
+        judged_family: known("other-lab"),
+        seats: vec![
+            seat("first", SeatRole::Judge, known("anthropic-claude")),
+            seat("second", SeatRole::Judge, known("Anthropic-Claude")),
+        ],
+    };
+    assert!(reg.judges_may_share_a_family());
+    assert_eq!(
+        reg.judge_labels().unwrap()[1].model_family,
+        known("anthropic-claude")
+    );
+
+    reg.seats[0].model_id = Some("claude-opus-5".into());
+    reg.seats[0].model_family = known("third-lab");
+    let label = &reg.judge_labels().unwrap()[0];
+    assert_eq!(label.model_family, ModelFamily::Unknown);
+    assert_eq!(label.independence, Independence::Unknown);
+    assert!(!label.headline_eligible);
+    assert!(reg.judges_may_share_a_family());
+}
+
+#[test]
 fn the_paper_review_seats_have_unknown_families_and_no_headline_use() {
     let text = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -264,6 +290,13 @@ fn a_stored_family_that_contradicts_the_declared_one_reads_unknown() {
         known("anthropic-claude"),
     );
     assert_eq!(relabelled.independence, Independence::Unknown);
+    assert_eq!(
+        headline(&relabelled).unwrap_err(),
+        HeadlineRefusal::UnknownFamily {
+            grader: ModelFamily::Unknown,
+            agent: known("anthropic-claude"),
+        }
+    );
     assert_eq!(
         headline(&relabelled).unwrap_err().code(),
         "unknown_model_family"

@@ -73,7 +73,7 @@ jobs:
       contents: read
       actions: read # list ci.yml workflow runs for the release commit
     steps:
-      - name: Require a successful ci.yml run at the exact release commit
+      - name: Require a successful main push CI run at the exact release commit
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -87,9 +87,9 @@ jobs:
           fi
           echo "release commit: $RELEASE_COMMIT"
 
-          # head_sha pins the query to this exact commit. A green run on any other
-          # commit, the release commit's own parent included, does not count.
-          QUERY="repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$RELEASE_COMMIT&per_page=100"
+          # Pull-request runs report the head SHA but only exercise Linux.
+          # Require the release commit's own push to main and its full matrix.
+          QUERY="repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$RELEASE_COMMIT&branch=main&event=push&per_page=100"
           JQ='.workflow_runs[] | [.status, (.conclusion // "pending"), .html_url] | @tsv'
 
           # 80 attempts at 45s is about 60 minutes, inside the job timeout above.
@@ -97,27 +97,27 @@ jobs:
             gh api --paginate "$QUERY" --jq "$JQ" > ci-runs.tsv
 
             if [ -s ci-runs.tsv ]; then
-              echo "ci.yml runs at $RELEASE_COMMIT:"
+              echo "main push ci.yml runs at $RELEASE_COMMIT:"
               cat ci-runs.tsv
 
               if awk -F'\t' '$1 == "completed" && $2 == "success" { ok = 1 } END { exit ok ? 0 : 1 }' ci-runs.tsv; then
-                echo "CI concluded successfully for $RELEASE_COMMIT"
+                echo "Main push CI concluded successfully for $RELEASE_COMMIT"
                 exit 0
               fi
 
               # Every run for this commit has finished and none of them passed.
               # More waiting cannot change that, so fail now, not at the timeout.
               if ! awk -F'\t' '$1 != "completed" { pending = 1 } END { exit pending ? 0 : 1 }' ci-runs.tsv; then
-                echo "::error::every ci.yml run for $RELEASE_COMMIT has concluded and none concluded 'success'. Publishing is blocked. Fix CI on this commit and cut a new tag."
+                echo "::error::every main push ci.yml run for $RELEASE_COMMIT has concluded without success. Publishing is blocked. Rerun a transient failure or fix CI and cut a new tag."
                 exit 1
               fi
             fi
 
-            echo "waiting for a completed ci.yml run at $RELEASE_COMMIT ($attempt/80)..."
+            echo "waiting for main push ci.yml at $RELEASE_COMMIT ($attempt/80)..."
             sleep 45
           done
 
-          echo "::error::timed out waiting for ci.yml to conclude for $RELEASE_COMMIT. No green CI run, so nothing was published. If CI never ran for this commit, push it to main or to a pull request, let it pass, then re-dispatch this workflow."
+          echo "::error::timed out waiting for main push ci.yml at $RELEASE_COMMIT. No green full-matrix run, so nothing was published. Restore the main push CI run for this exact commit or cut a new validated tag."
           exit 1
   binary:
     name: static binary (musl)
