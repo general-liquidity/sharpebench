@@ -51,9 +51,19 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
         .filter(|v| !v.starts_with("--"))
 }
 
+/// Parse a JSON file. A parse error is reported by its category and position
+/// only: serde_json's own message quotes the offending value, and in the sealed
+/// file that value can be a private canary token.
 fn read_json<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
-    serde_json::from_str(&text).map_err(|e| format!("{path} is not valid: {e}"))
+    serde_json::from_str(&text).map_err(|e| {
+        format!(
+            "{path} is not valid: {:?} error at line {} column {}",
+            e.classify(),
+            e.line(),
+            e.column()
+        )
+    })
 }
 
 fn refused(json: bool, code: &'static str, reason: String) -> i32 {
