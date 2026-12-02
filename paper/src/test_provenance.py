@@ -239,5 +239,53 @@ class ProvenancePolicyTests(unittest.TestCase):
         )
 
 
+class PullRequestModeTests(unittest.TestCase):
+    """`check-provenance.py --tree`: sources may trail, frozen evidence may not."""
+
+    def setUp(self) -> None:
+        self.manifest = bound_to_current_policy(committed_manifest())
+
+    def test_the_committed_frozen_evidence_matches(self) -> None:
+        self.assertEqual(checker.validate_committed_evidence(self.manifest), [])
+
+    def test_a_source_the_committed_manifest_trails_is_not_a_pull_request_failure(self) -> None:
+        trailing = copy.deepcopy(self.manifest)
+        trailing["source_files"][0]["sha256"] = "0" * 64
+        self.assertEqual(checker.validate_committed_evidence(trailing), [])
+        # The release path still refuses it.
+        self.assertTrue(
+            any("DIGEST" in problem for problem in checker.validate(trailing))
+        )
+
+    def test_a_changed_frozen_artifact_fails_and_says_how_to_rebind(self) -> None:
+        moved = copy.deepcopy(self.manifest)
+        moved["artifacts"][0]["sha256"] = "0" * 64
+        problems = checker.validate_committed_evidence(moved)
+        self.assertTrue(any(problem.startswith("artifact: DIGEST") for problem in problems))
+        self.assertTrue(any("frozen evidence changed" in problem for problem in problems))
+
+    def test_a_dropped_artifact_record_fails(self) -> None:
+        dropped = copy.deepcopy(self.manifest)
+        dropped["artifacts"].pop()
+        problems = checker.validate_committed_evidence(dropped)
+        self.assertTrue(any("artifact: scope mismatch" in problem for problem in problems))
+
+    def test_a_narrowed_policy_still_fails_in_pull_request_mode(self) -> None:
+        narrowed = copy.deepcopy(self.manifest)
+        narrowed["source_snapshot_scope"] = narrowed["source_snapshot_scope"][1:]
+        self.assertTrue(checker.validate_committed_evidence(narrowed))
+
+    def test_the_lag_line_counts_changed_added_and_removed_sources(self) -> None:
+        before = {"source_files": [
+            {"path": "a", "sha256": "1" * 64},
+            {"path": "b", "sha256": "2" * 64},
+        ]}
+        after = {"source_files": [
+            {"path": "a", "sha256": "3" * 64},
+            {"path": "c", "sha256": "4" * 64},
+        ]}
+        self.assertIn("1 changed, 1 added and 1 removed", checker.lag(before, after))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,14 @@
-"""Write a deterministic content manifest for the paper's result artifacts."""
+"""Write a deterministic content manifest for the paper's result artifacts.
+
+By default the manifest replaces paper/evidence/provenance.json, which the
+release driver does once per release. `--out PATH` writes it elsewhere and
+leaves the committed manifest untouched; `check-provenance.py --tree` uses
+that to validate a pull request's tree without a committed rebind.
+"""
 
 from __future__ import annotations
 
+import argparse
 import itertools
 import json
 import os
@@ -27,6 +34,15 @@ from provenance_common import (
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "paper" / "evidence" / "provenance.json"
+
+_parser = argparse.ArgumentParser(description=__doc__)
+_parser.add_argument(
+    "--out",
+    type=Path,
+    default=OUT,
+    help="where to write the manifest (default: paper/evidence/provenance.json)",
+)
+DESTINATION = _parser.parse_args().out.resolve()
 
 def sha256(path: Path, *, canonical_text: bool = False) -> str:
     return digest_bytes(path.read_bytes(), canonical_text=canonical_text)
@@ -164,9 +180,9 @@ def write_atomically(path: Path, payload: bytes) -> None:
 # is the same bytes on Windows as on CI and "regenerate and diff" is a byte-wise
 # check everywhere rather than only where the checkout convention is LF.
 write_atomically(
-    OUT, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    DESTINATION, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
 )
 print(
-    f"wrote {OUT.relative_to(ROOT)}: {len(source_records)} sources, "
-    f"{len(artifacts)} artifacts"
+    f"wrote {DESTINATION.relative_to(ROOT) if DESTINATION.is_relative_to(ROOT) else DESTINATION}: "
+    f"{len(source_records)} sources, {len(artifacts)} artifacts"
 )
