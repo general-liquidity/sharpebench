@@ -363,3 +363,23 @@ fn a_symbolic_link_in_the_context_is_refused() {
         Err(ContextRefusal::Symlink("memory/link".into()))
     );
 }
+
+#[test]
+fn a_padded_case_id_is_refused_rather_than_searched_for_as_written() {
+    let dir = Dir::new();
+    let m = harness_inputs(&dir);
+    // The bare id is in the context; a padded id would miss it.
+    dir.write(
+        "prompts/system.txt",
+        format!(
+            "see {CASE}
+"
+        )
+        .as_bytes(),
+    );
+    let mut padded = sealed();
+    padded.cases[0].case_id = format!(" {CASE} ");
+    let refusal = scan_context(dir.path(), &m, &padded).unwrap_err();
+    assert_eq!(refusal, ContextRefusal::CaseIdPadded(format!(" {CASE} ")));
+    assert_eq!(refusal.code(), "case_id_padded");
+}

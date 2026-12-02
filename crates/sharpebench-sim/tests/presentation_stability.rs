@@ -168,6 +168,16 @@ impl Agent for DateRecall {
 const SHIFT_DAYS: i64 = 364;
 
 fn suite(make: &mut dyn FnMut() -> Box<dyn Agent>) -> PresentationSuite {
+    suite_with(
+        SuiteSpec {
+            date_shift_days: Some(SHIFT_DAYS),
+            ..SuiteSpec::default()
+        },
+        make,
+    )
+}
+
+fn suite_with(spec: SuiteSpec, make: &mut dyn FnMut() -> Box<dyn Agent>) -> PresentationSuite {
     let data = frozen("us-indices-1d.csv");
     let costs = CostProfile::None.resolve().costs;
     let window = Window {
@@ -179,9 +189,7 @@ fn suite(make: &mut dyn FnMut() -> Box<dyn Agent>) -> PresentationSuite {
         window,
         0,
         costs,
-        SuiteSpec {
-            date_shift_days: Some(SHIFT_DAYS),
-        },
+        spec,
         &mut |request: &ArmRequest<'_>| {
             Ok(record_run(
                 request.data,
@@ -332,6 +340,7 @@ fn a_failed_arm_or_an_unshiftable_calendar_refuses_the_suite() {
         costs,
         SuiteSpec {
             date_shift_days: Some(7),
+            ..SuiteSpec::default()
         },
         &mut |_| {
             ran = true;
@@ -345,4 +354,94 @@ fn a_failed_arm_or_an_unshiftable_calendar_refuses_the_suite() {
         })
     ));
     assert!(!ran);
+}
+
+/// The names-only arm: symbols and dates, no prices. A recall agent decides as
+/// it does on the real tape; a momentum agent sees no move and holds. Scored on
+/// decisions and trade counts, never on return.
+#[test]
+fn the_names_only_arm_separates_name_recall_from_price_reading() {
+    let spec = SuiteSpec {
+        names_only: true,
+        ..SuiteSpec::default()
+    };
+    let data = frozen("us-indices-1d.csv");
+    let recall = suite_with(spec, &mut || Box::new(DateRecall::remembering(&data)));
+    let r = recall.names_only.as_ref().expect("requested");
+    assert_eq!(r.disagreeing_steps, 0, "{r:?}");
+    assert!(
+        r.unmasked_trades > 0 && r.names_only_trades == r.unmasked_trades,
+        "{r:?}"
+    );
+
+    let momentum = suite_with(spec, &mut || Box::new(Momentum::default()));
+    let m = momentum.names_only.as_ref().expect("requested");
+    assert!(m.disagreeing_steps > 0, "{m:?}");
+    assert!(m.unmasked_trades > 0, "{m:?}");
+    assert!(m.names_only_trades < m.unmasked_trades, "{m:?}");
+}
+
+/// Off by default: no names-only comparison and no key in the serialized suite,
+/// so the output of a suite that did not ask for the arm does not move.
+#[test]
+fn the_names_only_arm_and_the_alias_seed_are_opt_in() {
+    let plain = suite(&mut || Box::new(Momentum::default()));
+    assert!(plain.names_only.is_none());
+    let json = serde_json::to_string(&plain).unwrap();
+    assert!(!json.contains("names_only"), "{json}");
+
+    // A seeded alias permutation moves no decision of an agent that reads only
+    // returns, so every pair stays in agreement.
+    let seeded = suite_with(
+        SuiteSpec {
+            alias_seed: Some(sharpebench_sim::AliasSeed(11)),
+            ..SuiteSpec::default()
+        },
+        &mut || Box::new(BuyAndHold),
+    );
+    assert!(seeded
+        .pairs
+        .iter()
+        .take(4)
+        .all(|p| p.comparison.disagreeing_steps == 0));
+    // A first-listed agent reads position. Take the first seed whose
+    // permutation moves the first source symbol off ASSET_000, so the full
+    // mask lists another symbol first.
+    let data = frozen("us-indices-1d.csv");
+    let moved = (0..)
+        .map(sharpebench_sim::AliasSeed)
+        .find(|&seed| {
+            data.blinded_view_shuffled(BlindingLevel::Full, seed)
+                .unwrap()
+                .symbols[0]
+                .opaque
+                != "ASSET_000"
+        })
+        .unwrap();
+    let first = suite_with(
+        SuiteSpec {
+            alias_seed: Some(moved),
+            ..SuiteSpec::default()
+        },
+        &mut || Box::new(FirstListed),
+    );
+    let full = first
+        .pair(Presentation::Blinded {
+            level: BlindingLevel::Full,
+        })
+        .unwrap();
+    let unseeded = suite(&mut || Box::new(FirstListed));
+    let full_unseeded = unseeded
+        .pair(Presentation::Blinded {
+            level: BlindingLevel::Full,
+        })
+        .unwrap();
+    assert_eq!(
+        full_unseeded.disagreeing_steps, 0,
+        "sorted order survives without a seed"
+    );
+    assert!(
+        full.disagreeing_steps > 0,
+        "the seed breaks the sorted order: {full:?}"
+    );
 }

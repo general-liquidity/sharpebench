@@ -134,6 +134,8 @@ pub enum ContextRefusal {
     NoSealedCases,
     DuplicateSealedCase(String),
     CaseIdTooShort(String),
+    /// A case id with leading or trailing whitespace.
+    CaseIdPadded(String),
     /// A canary whose token is not 64 lowercase hex characters or whose id is
     /// not 16.
     MalformedCanary(String),
@@ -170,6 +172,9 @@ impl fmt::Display for ContextRefusal {
                 f,
                 "case id {id:?} is shorter than {MIN_CASE_ID_LEN} characters"
             ),
+            Self::CaseIdPadded(id) => {
+                write!(f, "case id {id:?} has leading or trailing whitespace")
+            }
             Self::MalformedCanary(id) => write!(f, "case {id} has a malformed canary"),
             Self::Missing(p) => write!(f, "declared input {p} does not exist"),
             Self::Symlink(p) => write!(f, "declared input {p} is a symbolic link"),
@@ -192,6 +197,7 @@ impl ContextRefusal {
             Self::NoSealedCases => "no_sealed_cases",
             Self::DuplicateSealedCase(_) => "duplicate_sealed_case",
             Self::CaseIdTooShort(_) => "case_id_too_short",
+            Self::CaseIdPadded(_) => "case_id_padded",
             Self::MalformedCanary(_) => "malformed_canary",
             Self::Missing(_) => "missing",
             Self::Symlink(_) => "symlink",
@@ -216,7 +222,13 @@ fn check_sealed(sealed: &SealedCases) -> Result<(), ContextRefusal> {
     }
     let mut seen = BTreeSet::new();
     for case in &sealed.cases {
-        if case.case_id.trim().chars().count() < MIN_CASE_ID_LEN {
+        // The id is searched for exactly as written, so it must be the id the
+        // length check measured: a padded id would pass the check and then
+        // miss the bare id in every file.
+        if case.case_id.trim() != case.case_id {
+            return Err(ContextRefusal::CaseIdPadded(case.case_id.clone()));
+        }
+        if case.case_id.chars().count() < MIN_CASE_ID_LEN {
             return Err(ContextRefusal::CaseIdTooShort(case.case_id.clone()));
         }
         if !seen.insert(case.case_id.as_str()) {
