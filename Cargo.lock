@@ -656,6 +656,7 @@ dependencies = [
  "sharpebench-leaderboard",
  "sharpebench-protocol",
  "sharpebench-sim",
+ "sharpebench-stats",
  "tar",
  "tempfile",
  "ureq",
