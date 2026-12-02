@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "21f7cbbf6c71ea1ebb2de40ee383aca5ead92561",
+  "generated_at_head": "319bba4bfa3592f0c3cd60eff8484f6b41c1bb3a",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -1240,7 +1240,11 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/Cargo.toml",
-      "sha256": "2fe68ce86971475c75d892a4ef088e55eccd5ba328ff1467ef5b0d9ffd2c63b6"
+      "sha256": "35c0e4ced974add783a606ec1b26acbb18bda053857909feb8fbaa7147f4abdd"
+    },
+    {
+      "path": "crates/sharpebench-joint-gate/src/bin/exploit_registry.rs",
+      "sha256": "c3116ed57bc0fe4c8b44b4eade259dabb91467b046d5a1ccd964987f4bb09190"
     },
     {
       "path": "crates/sharpebench-joint-gate/src/bin/joint_gate_study.rs",
@@ -1296,7 +1300,7 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/tests/exploit_registry.rs",
-      "sha256": "c8af9c1b88681fe5c9a14c813a2b46bf6c60cd262639905c02bd51a8656e4e86"
+      "sha256": "1aa7dc1c402b8dceb7f39eb07665c3710740d58e109f1853288cdd9775c6db18"
     },
     {
       "path": "crates/sharpebench-joint-gate/tests/power_ladder.rs",
@@ -2092,5 +2096,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "d18b3eaac5b68d64633103adccaee81fdf7d2e97deaec524eb6862fd842d7ff9"
+  "source_snapshot_sha256": "0877f2e800d6f69bfaa9d0e74146798f7e2a39bfed05116111dbf637520307fc"
 }
