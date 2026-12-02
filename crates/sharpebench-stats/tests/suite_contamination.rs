@@ -525,3 +525,116 @@ fn every_refusal_has_a_distinct_code_and_a_message() {
         assert!(!e.to_string().is_empty());
     }
 }
+
+#[test]
+fn codes_and_accessors_are_stable() {
+    assert_eq!(CaseSet::Public.code(), "public");
+    assert_eq!(CaseSet::Sealed.code(), "sealed");
+    assert_eq!(Cohort::Old.code(), "old");
+    assert_eq!(Cohort::Fresh.code(), "fresh");
+    assert_eq!(NoPowerReason::SingleVersion.code(), "single_version");
+    assert_eq!(
+        NoPowerReason::TooFewCases { cases: 1 }.code(),
+        "too_few_cases"
+    );
+    assert_eq!(NoPowerReason::ZeroVariance.code(), "zero_variance");
+    assert_eq!(
+        NoPowerReason::BelowPowerBar { power: 0.5 }.code(),
+        "below_power_bar"
+    );
+    assert_eq!(
+        FreshCaseMethod::StratifiedByFamily.code(),
+        "stratified_by_family"
+    );
+    let cfg = config(0.05);
+    assert_eq!(cfg.min_effect(), 0.05);
+    assert_eq!(cfg.alpha().get(), 0.05);
+}
+
+#[test]
+fn intervals_are_the_estimate_plus_and_minus_z_standard_errors() {
+    let report =
+        dev_sealed_gap(&[version("v1", 40, |i| base(i) + 0.1, base)], config(0.05)).unwrap();
+    let gap = report.versions[0].gap;
+    let se = gap.standard_error.unwrap();
+    let z = report.critical_z;
+    assert_eq!(gap.interval, Some((gap.value - z * se, gap.value + z * se)));
+}
+
+#[test]
+fn a_standard_error_far_below_large_changes_is_rounding_residue() {
+    // Changes near 1e6 that differ by about 1e-8: a standard error near 1e-9
+    // is below 1e-12 times the scale, so it is residue, not spread.
+    let versions = [
+        version("v1", 40, |_| 0.0, |_| 0.0),
+        version(
+            "v2",
+            40,
+            |i| 1e6 + 1e-8 * (i % 3) as f64,
+            |i| 1e6 + 1e-8 * (i % 5) as f64,
+        ),
+    ];
+    let report = dev_sealed_gap(&versions, config(0.05)).unwrap();
+    assert_eq!(
+        report.verdict,
+        GapVerdict::NoPower(NoPowerReason::ZeroVariance)
+    );
+}
+
+#[test]
+fn a_standard_error_below_the_absolute_floor_is_rounding_residue() {
+    // Changes of order 1e-13: the floor is 1e-12 times one plus the scale.
+    let versions = [
+        version("v1", 40, |_| 0.0, |_| 0.0),
+        version(
+            "v2",
+            40,
+            |i| 1e-13 * (i % 3) as f64,
+            |i| 1e-13 * (i % 5) as f64,
+        ),
+    ];
+    let report = dev_sealed_gap(&versions, config(0.05)).unwrap();
+    assert_eq!(
+        report.verdict,
+        GapVerdict::NoPower(NoPowerReason::ZeroVariance)
+    );
+    let mut cases = Vec::new();
+    for i in 0..35 {
+        cases.push(cohort_case(
+            format!("o{i}"),
+            "f",
+            Cohort::Old,
+            1e-13 * (i % 3) as f64,
+        ));
+        cases.push(cohort_case(format!("n{i}"), "f", Cohort::Fresh, 0.0));
+    }
+    assert_eq!(
+        fresh_case_check(&cases, config(0.05)).unwrap().verdict,
+        FreshCaseVerdict::NoPower(NoPowerReason::ZeroVariance)
+    );
+}
+
+#[test]
+fn pooled_drop_is_older_mean_minus_fresh_mean() {
+    let cases = vec![
+        cohort_case("o1".into(), "a", Cohort::Old, 0.9),
+        cohort_case("n1".into(), "a", Cohort::Fresh, 0.3),
+        cohort_case("o2".into(), "b", Cohort::Old, 0.5),
+        cohort_case("n2".into(), "b", Cohort::Fresh, 0.1),
+    ];
+    let report = fresh_case_check(&cases, config(0.05)).unwrap();
+    assert_eq!(report.method, FreshCaseMethod::Pooled);
+    assert_eq!(report.drop.value, 0.7 - 0.2);
+}
+
+#[test]
+fn family_weights_are_normalised_harmonic_sizes() {
+    // Family a: 2 old, 2 fresh, 2*2/4 = 1. Family b: 2 old, 4 fresh,
+    // 2*4/6 = 4/3. Normalised: 3/7 and 4/7. The fresh counts differ, so a
+    // weight built as o / f / (o + f) would give 3/4 and 1/4 instead.
+    let cases = [family("a", 0.5, 2, 2, 0.1), family("b", 0.5, 2, 4, 0.1)].concat();
+    let report = fresh_case_check(&cases, config(0.05)).unwrap();
+    let weights: Vec<f64> = report.families.iter().map(|f| f.weight).collect();
+    assert!((weights[0] - 3.0 / 7.0).abs() < 1e-15, "{weights:?}");
+    assert!((weights[1] - 4.0 / 7.0).abs() < 1e-15, "{weights:?}");
+}
