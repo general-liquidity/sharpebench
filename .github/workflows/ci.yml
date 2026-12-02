@@ -1,22 +1,55 @@
 name: CI
 
+# What runs where:
+# - pull_request: Linux only. The macOS and Windows legs of `build · test` and
+#   `scores are reproducible` are left out, and a documentation-only pull request
+#   (see scripts/ci-changes.py) skips every Rust, Python, Lean and packaging job
+#   and keeps the docs build and the repository lints.
+# - push to main, the nightly schedule and a manual run: everything, on all three
+#   operating systems. A failure there fails the run.
+# - release: the driver pushes the release commit to main, so that push runs the
+#   full matrix, and release.yml refuses to publish until a ci.yml run at that
+#   exact commit has succeeded.
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
 
-# A superseded push has nothing left to prove; cancel its runs so the newest
-# commit gets the runners. Release tags run their own workflow, unaffected.
+# A superseded pull-request push has nothing left to prove; cancel its run so the
+# newest commit gets the runners. Runs on main are never cancelled: release.yml
+# needs a completed ci.yml run at the release commit, and the arena clock pushes
+# to main daily, so each main run gets its own group.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      # Two commits: on a pull request HEAD is GitHub's merge commit and HEAD^1
+      # is the base branch tip, so their diff is what merging would add.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+      - name: Which legs this change needs
+        id: classify
+        run: python3 scripts/ci-changes.py
+
   formal:
     name: Lean model (kernel, leanchecker, axiom audit)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -60,6 +93,8 @@ jobs:
 
   formal-samuelson:
     name: Lean proof of the Samuelson bound (Mathlib, axiom audit)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -85,6 +120,8 @@ jobs:
 
   release-rehearsal:
     name: isolated release rehearsal
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -118,6 +155,13 @@ jobs:
       - name: Add the wasm32 target the bundle rebuild compiles for
         if: steps.release-head.outputs.released != 'true'
         run: rustup target add wasm32-unknown-unknown
+      # The driver builds in a temporary worktree outside the checkout. Pointing
+      # its target directory at the checkout's lets rust-cache keep that build.
+      - name: Share the checkout's target directory with the release worktree
+        if: steps.release-head.outputs.released != 'true'
+        run: echo "CARGO_TARGET_DIR=$GITHUB_WORKSPACE/target" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        if: steps.release-head.outputs.released != 'true'
       - name: Test release-driver guards and cleanup ordering
         run: python -m unittest scripts/test_release.py
       - name: Rehearse the complete cut, rebind, and cleanup sequence
@@ -129,6 +173,8 @@ jobs:
 
   check:
     name: fmt · clippy
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -158,14 +204,18 @@ jobs:
 
   test:
     name: build · test (${{ matrix.os }})
-    # The golden-score tests pin two committed fields on Linux, macOS, and Windows.
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    # The golden-score tests pin two committed fields on Linux, macOS, and Windows
+    # (Linux alone on a pull request; see the header).
     # The wasm/native tests exercise the host-testable facade on the same matrix;
     # actual wasm-pack/npm parity runs on Ubuntu in npm.yml. These are fixture- and
     # host-scoped checks, not a claim about every input or platform.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Linux on pull requests; all three on main, nightly and manual runs.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -200,6 +250,8 @@ jobs:
 
   slow-harness:
     name: slow harness (clone-merge regression)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # `the_mandate_field_no_longer_changes_the_dispersion_source_on_any_panel`
     # reconstructs two nine-dataset fields with the current engine and takes about
     # 6.5 minutes on its own, which used to floor all three OS legs of `test`.
@@ -219,6 +271,8 @@ jobs:
 
   evidence-drift:
     name: current-engine shadow (evidence drift)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # Runs evidence_sweep (dsr_bar 0.95) and external_rules_eval on three
     # one-dataset shards, us-indices-1w, commodities-1d and fx-majors-1d, and
     # compares every field with the frozen rows in paper/evidence/final. A field
@@ -247,6 +301,8 @@ jobs:
 
   python:
     name: sharpebench-py (fmt, clippy, maturin, pytest)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # crates/sharpebench-py is `exclude`d from the workspace (pyo3 needs a Python
@@ -293,10 +349,13 @@ jobs:
 
   determinism:
     name: scores are reproducible (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Linux on pull requests; all three on main, nightly and manual runs.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -348,6 +407,8 @@ jobs:
     # daemon reports them as ignored rather than counting them as passes, which
     # means they run nowhere unless a job asks for them. This is that job.
     name: live container boundary (hostile probe)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -432,6 +493,8 @@ jobs:
 
   audit:
     name: benchmark self-audit
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -445,6 +508,8 @@ jobs:
 
   realism:
     name: frozen datasets behave like markets
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -460,6 +525,8 @@ jobs:
 
   supply-chain:
     name: cargo-deny (licenses · advisories · bans · sources)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -519,6 +586,12 @@ jobs:
           python-version: "3.12"
       - name: Provenance policy cannot be narrowed by its manifest
         run: python -m unittest paper/src/test_provenance.py
+      - name: The change classifier's own rules hold
+        run: python scripts/ci-changes.py --self-test
+      - name: The changelog fragment rules hold
+        run: python -m unittest scripts/test_changelog_fragments.py
+      - name: Every changelog.d fragment parses
+        run: python scripts/changelog_fragments.py check
       - name: Workflow action pins and strict Cargo build policy
         run: |
           python scripts/check-ci-policy.py --self-test
@@ -576,11 +649,18 @@ jobs:
         run: python -m unittest scripts/test_check_corrections_log.py
       - name: Every scoring-breaking release has a corrections entry
         run: python scripts/check-corrections-log.py
-      - name: Every recorded source and artifact matches the committed scope
-        run: python paper/src/check-provenance.py
+      # A pull request does not commit a provenance rebind: the release driver
+      # rebinds the manifest once per release and checks it strictly, and the
+      # release rehearsal above runs that path on every code change. Here a
+      # manifest regenerated from this tree must validate on every leg, and the
+      # committed manifest's frozen artifacts must still match byte for byte.
+      - name: A manifest regenerated from this tree validates, and frozen evidence is unchanged
+        run: python paper/src/check-provenance.py --tree
 
   paper-figures:
     name: paper figures and power analysis
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Its own job because the figure and power producers need numpy, matplotlib and
@@ -608,6 +688,8 @@ jobs:
 
   joint-gate-power:
     name: joint-gate power calibration
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     # Its own job rather than a step in `paper-figures`: the subprocess cases run
@@ -627,6 +709,8 @@ jobs:
 
   llm-shim:
     name: LLM field shim (call ceiling, model identity)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Its own job rather than a step in `paper-provenance`, which installs nothing:
@@ -675,6 +759,8 @@ jobs:
 
   packaged-crate-consumer:
     name: cargo package, fresh consumer crate, run
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -691,6 +777,8 @@ jobs:
 
   wheel-install-import:
     name: maturin build, pip install the wheel, import
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -742,3 +830,45 @@ jobs:
           print("imported the wheel and scored one series")
           PY
           ./consumer/bin/python smoke.py
+
+  # One check that answers for the whole run. A job skipped because the change
+  # does not need it passes; a failed or cancelled job fails this one.
+  ci-result:
+    name: CI result
+    if: always()
+    needs:
+      - changes
+      - formal
+      - formal-samuelson
+      - release-rehearsal
+      - check
+      - test
+      - slow-harness
+      - evidence-drift
+      - python
+      - determinism
+      - sandbox
+      - audit
+      - realism
+      - supply-chain
+      - docs
+      - paper-provenance
+      - paper-figures
+      - joint-gate-power
+      - llm-shim
+      - packaged-crate-consumer
+      - wheel-install-import
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every needed job succeeded or was not needed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | python3 -c '
+          import json, sys
+          bad = {name: job["result"] for name, job in json.load(sys.stdin).items()
+                 if job["result"] not in ("success", "skipped")}
+          print("\n".join(f"{name}: {result}" for name, result in sorted(bad.items())) or "all jobs passed or were not needed")
+          sys.exit(1 if bad else 0)
+          '
