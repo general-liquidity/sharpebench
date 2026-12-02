@@ -159,7 +159,9 @@ test fails if a model is added to the hosted field without a family.
 
 The judges that do exist are the paper's reviewers. Their seats are recorded in
 [`paper/review/seat-register.json`](../../../paper/review/seat-register.json)
-(`sharpebench.seat-register.v1`). Their model families were not recorded when
+(`sharpebench.seat-register.v1`). The register uses the same normalisation
+and contradiction checks for corroboration as for each judge's headline
+label. Their model families were not recorded when
 the reviews ran, so every seat reads `unknown`, no review verdict is
 headline-eligible, and corroboration across seats is not counted as
 independent. Two verification reviews disclose that they ran on the family

@@ -2,9 +2,9 @@
 """Cut a SharpeBench release from an isolated, freshly fetched Git worktree.
 
 The operator's checkout is not the release tree.  ``rehearse`` runs the exact
-changelog -> cargo-release -> clean provenance-rebind sequence on a temporary
-branch and deletes it; ``execute`` additionally creates the annotated tag and
-atomically pushes the two release commits plus the tag to ``origin/main``.
+changelog (with the changelog.d fragments folded in) -> cargo-release -> clean
+provenance-rebind sequence on a temporary branch and deletes it; ``execute``
+additionally creates the annotated tag and atomically pushes the two release commits plus the tag to ``origin/main``.
 """
 
 from __future__ import annotations
@@ -149,7 +149,11 @@ def surface_version_problems(root: Path, expected: str) -> list[str]:
 
 
 def verify_tag(
-    root: Path, tag: str, *, allow_prospective: bool = False
+    root: Path,
+    tag: str,
+    *,
+    allow_prospective: bool = False,
+    lineage_ref: str = BASE_REF,
 ) -> tuple[list[str], str | None]:
     expected = tag_version(tag)
     problems: list[str] = []
@@ -164,26 +168,27 @@ def verify_tag(
     if commit != head:
         problems.append(f"checked-out HEAD {head} is not the tagged commit {commit}")
 
-    origin_main = run(
+    lineage = run(
         root,
         "git",
         "rev-parse",
         "--verify",
-        "refs/remotes/origin/main^{commit}",
+        f"{lineage_ref}^{{commit}}",
         check=False,
     )
-    if origin_main.returncode != 0:
-        problems.append("refs/remotes/origin/main is absent; tag lineage is unverifiable")
+    if lineage.returncode != 0:
+        problems.append(f"{lineage_ref} is absent; tag lineage is unverifiable")
     else:
-        main = origin_main.stdout.strip()
-        tag_on_main = run(
-            root, "git", "merge-base", "--is-ancestor", commit, main, check=False
+        lineage_commit = lineage.stdout.strip()
+        tag_on_lineage = run(
+            root, "git", "merge-base", "--is-ancestor", commit, lineage_commit, check=False
         ).returncode == 0
-        main_before_tag = run(
-            root, "git", "merge-base", "--is-ancestor", main, commit, check=False
+        lineage_before_tag = run(
+            root, "git", "merge-base", "--is-ancestor", lineage_commit, commit, check=False
         ).returncode == 0
-        if not tag_on_main and not (allow_prospective and main_before_tag):
-            problems.append(f"release tag {tag} is not on origin/main")
+        if not tag_on_lineage and not (allow_prospective and lineage_before_tag):
+            readable_ref = lineage_ref.removeprefix("refs/remotes/")
+            problems.append(f"release tag {tag} is not on {readable_ref}")
 
     parents = git(root, "rev-list", "--parents", "-n", "1", commit).split()
     if len(parents) != 2:
@@ -254,6 +259,46 @@ def unreleased_entries(text: str) -> list[str]:
     ]
 
 
+def load_fragments_module():
+    """The changelog fragment parser that ships beside this driver."""
+    spec = importlib.util.spec_from_file_location(
+        "sharpebench_changelog_fragments", Path(__file__).with_name("changelog_fragments.py")
+    )
+    if spec is None or spec.loader is None:
+        raise ReleaseError("cannot load scripts/changelog_fragments.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _canonical_text(data: bytes) -> bytes:
+    return data.replace(b"\r\n", b"\n")
+
+
+def local_fragments(root: Path) -> dict[str, bytes]:
+    """Changelog fragment files in the working checkout, by file name."""
+    module = load_fragments_module()
+    return {
+        path.name: _canonical_text(path.read_bytes())
+        for path in module.fragment_paths(root)
+    }
+
+
+def base_fragments(root: Path, base: str) -> dict[str, bytes]:
+    """Changelog fragment files committed at ``base``, by file name."""
+    module = load_fragments_module()
+    listed = run(
+        root, "git", "ls-tree", "--name-only", f"{base}:{module.DIRECTORY}", check=False
+    )
+    if listed.returncode != 0:
+        return {}
+    return {
+        name: _canonical_text(git_bytes(root, f"{base}:{module.DIRECTORY}/{name}"))
+        for name in listed.stdout.splitlines()
+        if name and name != module.README
+    }
+
+
 def require_pushed_changelog(root: Path, base: str) -> None:
     local = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     based = git_bytes(root, f"{base}:CHANGELOG.md").decode("utf-8")
@@ -262,10 +307,16 @@ def require_pushed_changelog(root: Path, base: str) -> None:
             "the working checkout's CHANGELOG.md [Unreleased] entries differ from "
             f"the release base {base}; commit and push the notes before cutting"
         )
-    if not unreleased_entries(based):
+    fragments = base_fragments(root, base)
+    if local_fragments(root) != fragments:
         raise ReleaseError(
-            "CHANGELOG.md [Unreleased] is empty at the release base; record at least "
-            "one real entry before cutting"
+            "the working checkout's changelog.d fragments differ from the release "
+            f"base {base}; commit and push the notes before cutting"
+        )
+    if not unreleased_entries(based) and not fragments:
+        raise ReleaseError(
+            "CHANGELOG.md [Unreleased] is empty and changelog.d holds no fragment at "
+            "the release base; record at least one real entry before cutting"
         )
 
 
@@ -461,6 +512,15 @@ def prepare_changelog(root: Path, current: str, target: str) -> None:
     heading = "## [Unreleased]\n"
     if text.count(heading) != 1:
         raise ReleaseError("CHANGELOG.md must contain exactly one Unreleased heading")
+    # Fold changelog.d into [Unreleased] first, so the promotion below moves the
+    # fragments with the entries already there, and the same commit deletes them.
+    module = load_fragments_module()
+    try:
+        fragments = module.read_fragments(root)
+        text = module.assemble(text, fragments)
+    except module.FragmentError as error:
+        raise ReleaseError(f"changelog fragment refused: {error}") from error
+    fragment_files = [f"{module.DIRECTORY}/{name}" for name, _, _ in fragments]
     if not unreleased_entries(text):
         raise ReleaseError("CHANGELOG.md [Unreleased] contains no release entries")
     compare = (
@@ -486,7 +546,17 @@ def prepare_changelog(root: Path, current: str, target: str) -> None:
     text = text[:index] + release_link + text[index:]
     path.write_text(text, encoding="utf-8", newline="\n")
     git(root, "add", "--", "CHANGELOG.md")
-    git(root, "commit", "-m", f"docs(changelog): prepare v{target}", "--", "CHANGELOG.md")
+    if fragment_files:
+        git(root, "rm", "--quiet", "--", *fragment_files)
+    git(
+        root,
+        "commit",
+        "-m",
+        f"docs(changelog): prepare v{target}",
+        "--",
+        "CHANGELOG.md",
+        *fragment_files,
+    )
 
 
 def safe_to_delete(path: Path, parent: Path) -> bool:
@@ -678,6 +748,11 @@ def release(
     if fetch:
         run(root, "git", "fetch", "--quiet", "origin", "main", "--tags")
     base = resolve_base(root, base_ref)
+    # CI rehearses an exact event tree. A later push to main may have advanced
+    # past the event's base by the time the runner checks out the tree. Anchor
+    # the rehearsal to the candidate's common history with main; an actual
+    # release still has to extend the fetched main and win the atomic push.
+    lineage_ref = BASE_REF if push else git(root, "merge-base", base, BASE_REF)
     require_pushed_changelog(root, base)
     current = workspace_version(git_bytes(root, f"{base}:Cargo.toml"))
     target = next_version(current, bump)
@@ -700,7 +775,9 @@ def release(
         head = cut_release(tree, bump, current, target, branch)
         git(tree, "tag", "-a", tag, "-m", f"SharpeBench {tag}")
         tag_created = True
-        problems, verified = verify_tag(tree, tag, allow_prospective=True)
+        problems, verified = verify_tag(
+            tree, tag, allow_prospective=True, lineage_ref=lineage_ref
+        )
         if problems:
             raise ReleaseError("release tag validation failed:\n" + "\n".join(problems))
         if verified != head:
