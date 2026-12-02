@@ -13,6 +13,7 @@ pub mod case_families;
 pub mod case_retirement;
 pub mod checkpoint;
 pub mod contamination_probe;
+pub mod context_scan;
 pub mod cost_fairness;
 pub mod decision_stability;
 pub mod declared_cutoff;
