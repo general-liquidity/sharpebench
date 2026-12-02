@@ -1,0 +1,14 @@
+{
+  "schema_version": "sharpebench.seat-register.v1",
+  "subject": "Paper review round 1 (editorial-decision.md, 2026-08-24) and the verification reviews of 2026-08-25 (rereview-2026-08-25.md, verify3-2026-08-25.md)",
+  "judged_family": "unknown",
+  "seats": [
+    {"seat": "R0", "role": "judge", "model_id": null, "model_family": "unknown", "judged": "paper, journal fit"},
+    {"seat": "R1", "role": "judge", "model_id": null, "model_family": "unknown", "judged": "paper, methodology"},
+    {"seat": "R2", "role": "judge", "model_id": null, "model_family": "unknown", "judged": "paper, domain"},
+    {"seat": "R3", "role": "judge", "model_id": null, "model_family": "unknown", "judged": "paper, perspective"},
+    {"seat": "DA", "role": "judge", "model_id": null, "model_family": "unknown", "judged": "paper, devil's advocate"},
+    {"seat": "rereview-2026-08-25", "role": "judge", "model_id": null, "model_family": "unknown", "judged": "repairs of the 2026-08-25 audits"},
+    {"seat": "verify3-2026-08-25", "role": "judge", "model_id": null, "model_family": "unknown", "judged": "repairs of the 2026-08-25 audits"}
+  ]
+}
