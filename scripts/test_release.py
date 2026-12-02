@@ -10,6 +10,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -329,6 +330,14 @@ class NpmReleaseGateTests(unittest.TestCase):
         self.assertLess(mcp.index("npm test"), mcp.index("npm publish --access public"))
 
 
+class FullMatrixReleaseGateTests(unittest.TestCase):
+    def test_only_main_push_ci_can_authorize_publishing_the_exact_commit(self) -> None:
+        text = (release.ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        job = text.split("\n  require_green_ci:\n", 1)[1].split("\n  binary:\n", 1)[0]
+        query = next(line for line in job.splitlines() if 'QUERY="' in line)
+        self.assertIn('runs?head_sha=$RELEASE_COMMIT&branch=main&event=push&', query)
+
+
 class ArenaClockRaceTests(unittest.TestCase):
     """The daily clock commits to main; it must not be able to harm a release."""
 
@@ -387,6 +396,31 @@ class ArenaClockRaceTests(unittest.TestCase):
 
         self.assertEqual(commit, tagged)
         self.assertFalse([p for p in problems if "origin/main" in p], problems)
+
+    def test_rehearsal_keeps_its_candidate_when_main_advances(self) -> None:
+        self._commit(self.tree, "Cargo.toml", '[workspace.package]\nversion = "9.9.8"\n', "version")
+        self._commit(self.tree, "paper/src/check-provenance.py", "pass\n", "stub provenance")
+        base = self._commit(
+            self.tree, "CHANGELOG.md", "## [Unreleased]\n\n- A fix.\n", "candidate"
+        )
+        self._clock_tick()
+        release.run(self.tree, "git", "fetch", "--quiet", "origin", "main:refs/remotes/origin/main")
+
+        def rebind_only(tree: Path, *_unused: str) -> str:
+            manifest = {
+                "generated_at_head": release.git(tree, "rev-parse", "HEAD"),
+                "generated_at_head_dirty": False,
+            }
+            return self._commit(tree, release.MANIFEST_PATH, json.dumps(manifest), "rebind")
+
+        with (
+            patch.object(release, "require_exploit_registry_clear"),
+            patch.object(release, "cut_release", side_effect=rebind_only),
+            patch.object(release, "surface_version_problems", return_value=[]),
+        ):
+            _, version = release.release(self.tree, "patch", push=False, base_ref=base, fetch=False)
+        self.assertEqual(version, "9.9.9")
+        self.assertEqual(release.git(self.origin, "tag", "--list"), "")
 
     def test_the_clock_state_file_stays_outside_the_provenance_scope(self) -> None:
         spec = importlib.util.spec_from_file_location(

@@ -8,8 +8,7 @@ name: CI
 # - push to main, the nightly schedule and a manual run: everything, on all three
 #   operating systems. A failure there fails the run.
 # - release: the driver pushes the release commit to main, so that push runs the
-#   full matrix, and release.yml refuses to publish until a ci.yml run at that
-#   exact commit has succeeded.
+#   full matrix. release.yml requires that exact main push run to succeed.
 on:
   push:
     branches: [main]

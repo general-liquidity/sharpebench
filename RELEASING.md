@@ -11,8 +11,9 @@ run when you opt them in.
 
 **Nothing publishes over a red CI run.** The `require_green_ci` job sits between
 `validate_tag` and every publishing job. It asks the GitHub API for
-[`ci.yml`](.github/workflows/ci.yml) runs at the exact commit the tag resolves to and
-proceeds only once one of them has concluded `success`. Because the release driver
+[`ci.yml`](.github/workflows/ci.yml) runs from a push to main at the exact commit
+the tag resolves to and proceeds only when one concludes `success`. This requires
+the full three-platform matrix. Because the release driver
 pushes the version commit and its tag together, that CI run is normally still in
 flight when the release workflow starts, so the job waits up to an hour for it. A run
 that is cancelled, red, or never created blocks the release. There is no bypass

@@ -80,8 +80,8 @@ What runs depends on the event:
 - **Push to main, the nightly schedule and a manual dispatch:** every job on
   Linux, macOS and Windows. A failure fails the run.
 - **Release:** the driver pushes the release commit to main, which runs the full
-  matrix, and [`release.yml`](.github/workflows/release.yml) publishes nothing
-  until a `ci.yml` run at that exact commit has succeeded.
+  matrix. [`release.yml`](.github/workflows/release.yml) requires a successful
+  main push run at that exact commit before publishing.
 
 The mutation workflow below is triggered by every pull request and is
 deliberately bounded so it never slows the gate.

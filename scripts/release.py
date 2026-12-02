@@ -149,7 +149,11 @@ def surface_version_problems(root: Path, expected: str) -> list[str]:
 
 
 def verify_tag(
-    root: Path, tag: str, *, allow_prospective: bool = False
+    root: Path,
+    tag: str,
+    *,
+    allow_prospective: bool = False,
+    lineage_ref: str = BASE_REF,
 ) -> tuple[list[str], str | None]:
     expected = tag_version(tag)
     problems: list[str] = []
@@ -164,26 +168,27 @@ def verify_tag(
     if commit != head:
         problems.append(f"checked-out HEAD {head} is not the tagged commit {commit}")
 
-    origin_main = run(
+    lineage = run(
         root,
         "git",
         "rev-parse",
         "--verify",
-        "refs/remotes/origin/main^{commit}",
+        f"{lineage_ref}^{{commit}}",
         check=False,
     )
-    if origin_main.returncode != 0:
-        problems.append("refs/remotes/origin/main is absent; tag lineage is unverifiable")
+    if lineage.returncode != 0:
+        problems.append(f"{lineage_ref} is absent; tag lineage is unverifiable")
     else:
-        main = origin_main.stdout.strip()
-        tag_on_main = run(
-            root, "git", "merge-base", "--is-ancestor", commit, main, check=False
+        lineage_commit = lineage.stdout.strip()
+        tag_on_lineage = run(
+            root, "git", "merge-base", "--is-ancestor", commit, lineage_commit, check=False
         ).returncode == 0
-        main_before_tag = run(
-            root, "git", "merge-base", "--is-ancestor", main, commit, check=False
+        lineage_before_tag = run(
+            root, "git", "merge-base", "--is-ancestor", lineage_commit, commit, check=False
         ).returncode == 0
-        if not tag_on_main and not (allow_prospective and main_before_tag):
-            problems.append(f"release tag {tag} is not on origin/main")
+        if not tag_on_lineage and not (allow_prospective and lineage_before_tag):
+            readable_ref = lineage_ref.removeprefix("refs/remotes/")
+            problems.append(f"release tag {tag} is not on {readable_ref}")
 
     parents = git(root, "rev-list", "--parents", "-n", "1", commit).split()
     if len(parents) != 2:
@@ -743,6 +748,11 @@ def release(
     if fetch:
         run(root, "git", "fetch", "--quiet", "origin", "main", "--tags")
     base = resolve_base(root, base_ref)
+    # CI rehearses an exact event tree. A later push to main may have advanced
+    # past the event's base by the time the runner checks out the tree. Anchor
+    # the rehearsal to the candidate's common history with main; an actual
+    # release still has to extend the fetched main and win the atomic push.
+    lineage_ref = BASE_REF if push else git(root, "merge-base", base, BASE_REF)
     require_pushed_changelog(root, base)
     current = workspace_version(git_bytes(root, f"{base}:Cargo.toml"))
     target = next_version(current, bump)
@@ -765,7 +775,9 @@ def release(
         head = cut_release(tree, bump, current, target, branch)
         git(tree, "tag", "-a", tag, "-m", f"SharpeBench {tag}")
         tag_created = True
-        problems, verified = verify_tag(tree, tag, allow_prospective=True)
+        problems, verified = verify_tag(
+            tree, tag, allow_prospective=True, lineage_ref=lineage_ref
+        )
         if problems:
             raise ReleaseError("release tag validation failed:\n" + "\n".join(problems))
         if verified != head:
