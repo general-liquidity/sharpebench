@@ -590,10 +590,10 @@ pub fn audit_case(case: &Case, key: &CaseKey) -> Result<(), AdmissionFailure> {
 }
 
 /// SplitMix64: the generator family the workspace already uses for seeded streams.
-struct SplitMix64(u64);
+pub(crate) struct SplitMix64(pub(crate) u64);
 
 impl SplitMix64 {
-    fn next_u64(&mut self) -> u64 {
+    pub(crate) fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -602,12 +602,12 @@ impl SplitMix64 {
     }
 
     /// A draw in `0..n`; `n` must be positive.
-    fn below(&mut self, n: u64) -> u64 {
+    pub(crate) fn below(&mut self, n: u64) -> u64 {
         self.next_u64() % n
     }
 
     /// A draw in `low..=high`.
-    fn between(&mut self, low: i64, high: i64) -> i64 {
+    pub(crate) fn between(&mut self, low: i64, high: i64) -> i64 {
         let span = u64::try_from(high - low).unwrap_or(0) + 1;
         low + i64::try_from(self.below(span)).unwrap_or(0)
     }
@@ -708,7 +708,7 @@ fn draw_numeric(rng: &mut SplitMix64, kind: u64) -> Draft {
     Draft { packet, question }
 }
 
-fn draw_symbols(rng: &mut SplitMix64, count: usize) -> Vec<String> {
+pub(crate) fn draw_symbols(rng: &mut SplitMix64, count: usize) -> Vec<String> {
     let mut symbols = BTreeSet::new();
     while symbols.len() < count {
         let symbol: String = (0..3)
@@ -720,7 +720,7 @@ fn draw_symbols(rng: &mut SplitMix64, count: usize) -> Vec<String> {
 }
 
 /// A draw in `0..n`; `n` must be positive.
-fn pick(rng: &mut SplitMix64, n: usize) -> usize {
+pub(crate) fn pick(rng: &mut SplitMix64, n: usize) -> usize {
     usize::try_from(rng.below(u64::try_from(n).unwrap_or(1))).unwrap_or(0)
 }
 
