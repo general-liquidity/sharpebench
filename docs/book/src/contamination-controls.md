@@ -31,7 +31,7 @@ Every constructor checks its own evidence and refuses with a typed reason:
 | `UnknownOutcome` | a candidate's outcome is not known; it is never read as a pass |
 | `EmptyCandidateSet`, `InconsistentCandidates` | no candidates, a repeated id or a count that disagrees with the list |
 | `SelfReplacement`, `SameVersion`, `BadCorrectionId` | the replacement is the case itself, the record would change the version it was found in, or the correction id is not `C-dddd` |
-| `DuplicateCase`, `DuplicateCorrection`, `ReplacementRetired` | ledger rules: one record per case and per correction, and no replacement retired in the same version |
+| `DuplicateCase`, `DuplicateCorrection`, `ReplacementRetired` | ledger rules: one record per case and per correction, and no replacement that any record retires, so a retired case never returns |
 
 ### Versioning
 
