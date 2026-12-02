@@ -62,7 +62,9 @@ def entry(**overrides):
     return base
 
 
-class CorrectionsLog(unittest.TestCase):
+class LogTree(unittest.TestCase):
+    """Builds a minimal tree; holds no tests of its own."""
+
     def tree(self, entries, changelog=CHANGELOG, raw=None):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -83,6 +85,8 @@ class CorrectionsLog(unittest.TestCase):
             f"no problem mentions {fragment!r}: {problems}",
         )
 
+
+class CorrectionsLog(LogTree):
     def test_a_complete_log_is_consistent(self):
         self.assertEqual(self.problems([entry()]), [])
 
@@ -162,6 +166,66 @@ class CorrectionsLog(unittest.TestCase):
 
     def test_the_committed_log_is_consistent(self):
         self.assertEqual(CHECK.check(ROOT), [])
+
+
+def waiver(**overrides):
+    base = {
+        "id": "W-0001",
+        "kind": "exploit_waiver",
+        "date": "2026-02-02",
+        "row": "pyramiding",
+        "release": "0.3.0",
+        "owner": CHECK.OWNER,
+        "reason": "A stated reason.",
+        "sources": ["CHANGELOG.md"],
+    }
+    base.update(overrides)
+    return base
+
+
+class ExploitWaivers(LogTree):
+    def test_a_complete_waiver_is_consistent_and_returned(self):
+        root = self.tree([entry(), waiver()])
+        self.assertEqual(CHECK.check(root), [])
+        self.assertEqual(CHECK.waivers(root), [waiver()])
+
+    def test_each_waiver_field_is_required(self):
+        for field in CHECK.WAIVER_STRING_FIELDS:
+            if field == "kind":
+                continue
+            broken = waiver()
+            del broken[field]
+            self.assert_one(self.problems([entry(), broken]), f"{field} is missing or empty")
+
+    def test_a_waiver_takes_no_correction_field(self):
+        self.assert_one(
+            self.problems([entry(), waiver(fixed_in="0.2.0")]), "unknown field 'fixed_in'"
+        )
+
+    def test_the_owner_must_be_the_governance_owner(self):
+        self.assert_one(
+            self.problems([entry(), waiver(owner="Someone Else")]),
+            "is not the owner named in docs/GOVERNANCE.md",
+        )
+
+    def test_the_named_owner_is_the_one_governance_names(self):
+        governance = " ".join(
+            (ROOT / "docs" / "GOVERNANCE.md").read_text(encoding="utf-8").split()
+        )
+        self.assertIn(f"The responsible person is the paper's author, {CHECK.OWNER},", governance)
+
+    def test_a_waiver_names_one_release_version(self):
+        self.assert_one(
+            self.problems([entry(), waiver(release="next")]), "is not a version such as"
+        )
+
+    def test_waiver_ids_form_their_own_ascending_series(self):
+        log = [entry(), waiver(id="W-0002"), entry(id="C-0002"), waiver(id="W-0001")]
+        self.assert_one(self.problems(log), "id 'W-0001' is not above the one before it")
+        self.assert_one(self.problems([entry(), waiver(id="C-0009")]), "is not W- and four digits")
+
+    def test_a_log_of_waivers_alone_still_has_no_entries(self):
+        self.assert_one(self.problems([waiver()]), "has no entries")
 
 
 if __name__ == "__main__":
