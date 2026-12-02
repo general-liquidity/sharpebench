@@ -232,7 +232,7 @@
       "sha256": "beaa2054f85384b12334267e10b7981a22967b6983f65bd75b0b1bfbcc262e86"
     }
   ],
-  "generated_at_head": "735b9cca462afdf7ce9abba3829c8b230b5afb3e",
+  "generated_at_head": "4513f2fe1a775f236d422fe9a1915949ff8d9a87",
   "generated_at_head_dirty": false,
   "note": "Incomplete paid LLM runs are excluded from result provenance.",
   "reproduction_entrypoint": "commands in paper/sections/A-commands.tex",
@@ -459,10 +459,6 @@
       "sha256": "0356f33076fb5e2536357d900911337580e940a82d4e0cb7cc19d0d65ade3814"
     },
     {
-      "path": "crates/sharpebench-cli/src/context_scan_cmd.rs",
-      "sha256": "40b64918c67d186f2f11ccbea965aac46426389aaef68cb83b39c014da4cffec"
-    },
-    {
       "path": "crates/sharpebench-cli/src/csv_columns.rs",
       "sha256": "c841bfdd88706b6b5fe5b59ba5611fcce3d8107d564dfecff853e450cec42a3a"
     },
@@ -504,7 +500,7 @@
     },
     {
       "path": "crates/sharpebench-cli/src/main.rs",
-      "sha256": "b743b559d979dfe0d55476b1fbb0d1d2b68f8fbb61a93c2b7e51881cb7883c57"
+      "sha256": "35a5491d77526bca7ef7829ed0d31493e813127e402e78f632b15eddc5389759"
     },
     {
       "path": "crates/sharpebench-cli/src/regrade_cmd.rs",
@@ -573,10 +569,6 @@
     {
       "path": "crates/sharpebench-cli/tests/contamination_probe_cli.rs",
       "sha256": "c0bbebafd3d11b67fdefd8b40a52eba26195454117e37fbcbabadcbebaddea48"
-    },
-    {
-      "path": "crates/sharpebench-cli/tests/context_scan_cli.rs",
-      "sha256": "af0c3b11780a7cabf68e6b757aec985f556dbdb16c4226889c4c97f59c958ef7"
     },
     {
       "path": "crates/sharpebench-cli/tests/decision_stability_cli.rs",
@@ -1084,7 +1076,7 @@
     },
     {
       "path": "crates/sharpebench-harness/src/case_retirement.rs",
-      "sha256": "10263c5ae3124b1415675be8b1eb02d6c07ff15a6f0d44bd28051aaf11cfc716"
+      "sha256": "33c4ab4e6a6cf257a0bcda21e9d126ce3f3ff67a92447a3b6a6ad721d314867b"
     },
     {
       "path": "crates/sharpebench-harness/src/checkpoint.rs",
@@ -1093,10 +1085,6 @@
     {
       "path": "crates/sharpebench-harness/src/contamination_probe.rs",
       "sha256": "311e585fdf3c38c19819b755789b0f6ea41e49b2d7484315add56a8dae0b6572"
-    },
-    {
-      "path": "crates/sharpebench-harness/src/context_scan.rs",
-      "sha256": "a9dab5eae00228cb9191c87ae1b788f16173c587da972f78b13193beb163b6a4"
     },
     {
       "path": "crates/sharpebench-harness/src/cost_fairness.rs",
@@ -1148,7 +1136,7 @@
     },
     {
       "path": "crates/sharpebench-harness/src/lib.rs",
-      "sha256": "ecd1b893a6070ac3a795c4eb4715f3ef521dfc1c86eb630d02aaaaa3528cba56"
+      "sha256": "f3e34715de5f9ddbdb7c6da5d3fe4ef303f01462183a589f376bf0172b0a3a8f"
     },
     {
       "path": "crates/sharpebench-harness/src/perturb.rs",
@@ -1185,10 +1173,6 @@
     {
       "path": "crates/sharpebench-harness/tests/case_retirement.rs",
       "sha256": "be731ef7c8f316d0f39c263517c1fe08bb0cf2a9f765c2de9be1e2739fd998b8"
-    },
-    {
-      "path": "crates/sharpebench-harness/tests/context_scan.rs",
-      "sha256": "02d6258fe7a130f3ce2b57d0810ac80683a8f4eae65d2eca2f2ba28ace0bf850"
     },
     {
       "path": "crates/sharpebench-harness/tests/dispersion_vote_columns.rs",
@@ -1264,7 +1248,11 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/Cargo.toml",
-      "sha256": "2fe68ce86971475c75d892a4ef088e55eccd5ba328ff1467ef5b0d9ffd2c63b6"
+      "sha256": "35c0e4ced974add783a606ec1b26acbb18bda053857909feb8fbaa7147f4abdd"
+    },
+    {
+      "path": "crates/sharpebench-joint-gate/src/bin/exploit_registry.rs",
+      "sha256": "c3116ed57bc0fe4c8b44b4eade259dabb91467b046d5a1ccd964987f4bb09190"
     },
     {
       "path": "crates/sharpebench-joint-gate/src/bin/joint_gate_study.rs",
@@ -1320,7 +1308,7 @@
     },
     {
       "path": "crates/sharpebench-joint-gate/tests/exploit_registry.rs",
-      "sha256": "c8af9c1b88681fe5c9a14c813a2b46bf6c60cd262639905c02bd51a8656e4e86"
+      "sha256": "1aa7dc1c402b8dceb7f39eb07665c3710740d58e109f1853288cdd9775c6db18"
     },
     {
       "path": "crates/sharpebench-joint-gate/tests/power_ladder.rs",
@@ -2116,5 +2104,5 @@
     "data/*.csv",
     "arena/windows/**/*.json"
   ],
-  "source_snapshot_sha256": "bbd4248d1550bc1ef46e84215fb8293708d2820155e210d7be44ad9de3281cb5"
+  "source_snapshot_sha256": "0d3a659ad106b7d81b357e7ec6279e7a213e3dc00e862ef92ff0fce4067c3d28"
 }
