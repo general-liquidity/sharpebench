@@ -105,6 +105,9 @@ will be linked from this page whether or not it agrees with ours.
 
 - Owner. General Liquidity maintains the benchmark. The responsible person is
   the paper's author, Tiberiu Toca, at the address on the paper's title page.
+  Case admission reviews are signed by the owner: a case enters a sealed or
+  scored set only with a review record the owner signed
+  ([case review](book/src/case-review.md)).
 - Feedback. Defect reports, disputed results and dataset proposals go to the
   [public issue tracker](https://github.com/general-liquidity/sharpebench/issues).
   There is no mailing list and no separate support address.
