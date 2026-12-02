@@ -135,6 +135,16 @@ exclude_re = [
     # Equivalent: visit_unit and visit_none return Value::Null, which is Value::default().
     '''^crates/sharpebench-core/src/strict_json\.rs:\d+:\d+: replace <impl Visitor<'de> for UniqueVisitor>::visit_(unit|none) -> Result<Value, E> with Ok\(Default::default\(\)\)$''',
 
+    # Equivalent mutants in suite_contamination.rs. Each compares two
+    # computed floats that are equal only on a measure-zero set the inputs
+    # cannot be steered to: a standard error exactly at the rounding floor, or
+    # a z statistic exactly at the critical value. Anchored by line so a moved
+    # line brings the mutant back as missed.
+    '^crates/sharpebench-stats/src/suite_contamination\.rs:516:36: replace > with >= in usable_se$',
+    '^crates/sharpebench-stats/src/suite_contamination\.rs:632:23: replace > with >= in dev_sealed_gap$',
+    '^crates/sharpebench-stats/src/suite_contamination\.rs:632:33: replace > with >= in dev_sealed_gap$',
+    '^crates/sharpebench-stats/src/suite_contamination\.rs:811:23: replace > with >= in fresh_case_check$',
+
     # Equivalent mutants in paired_binary.rs (the exact McNemar arithmetic).
     # Each `|` joins two operands whose set bits are disjoint, so `^` gives the
     # same word; the one comparison is decided by a bit that is already set.
