@@ -27,6 +27,7 @@
   - [Contamination probes](contamination-probes.md)
   - [Contamination controls](contamination-controls.md)
   - [Case families: numeric discipline and hallucination resistance](case-families.md)
+  - [Case review records](case-review.md)
 - [Evidence contracts](evidence-contracts.md)
 - [Forward attestation](attestation.md)
   - [Held-out dataset seals](sealed-datasets.md)
