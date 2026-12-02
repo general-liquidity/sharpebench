@@ -55,14 +55,15 @@ pub enum ModelFamily {
 }
 
 impl ModelFamily {
-    /// A declared family. An empty name, or the reserved word `unknown`, is
+    /// A declared family, normalised to lower case so that one lineage has one
+    /// name. An empty name, or the reserved word `unknown` in any case, is
     /// [`ModelFamily::Unknown`].
     pub fn declared(name: &str) -> Self {
-        let name = name.trim();
+        let name = name.trim().to_lowercase();
         if name.is_empty() || name == "unknown" {
             ModelFamily::Unknown
         } else {
-            ModelFamily::Known(name.to_owned())
+            ModelFamily::Known(name)
         }
     }
 
@@ -167,11 +168,30 @@ impl Independence {
     }
 }
 
-/// Classify `grader` against an agent of `agent_family`.
+/// The family a model grader is classified under. A stored family is
+/// normalised; when [`DECLARED_FAMILIES`] declares the grader's model id, the
+/// stored family must agree with it, and a disagreement reads
+/// [`ModelFamily::Unknown`] rather than trusting either side.
+fn grader_family(model_id: &str, stored: &ModelFamily) -> ModelFamily {
+    let stored = ModelFamily::declared(stored.as_str());
+    match family_of(model_id) {
+        ModelFamily::Known(declared) if stored != ModelFamily::Known(declared.clone()) => {
+            ModelFamily::Unknown
+        }
+        _ => stored,
+    }
+}
+
+/// Classify `grader` against an agent of `agent_family`. Both families are
+/// normalised to lower case before they are compared.
 pub fn independence(grader: &Grader, agent_family: &ModelFamily) -> Independence {
+    let agent_family = &ModelFamily::declared(agent_family.as_str());
     match grader {
         Grader::Deterministic { .. } => Independence::DeterministicExempt,
-        Grader::Model { model_family, .. } => match (model_family, agent_family) {
+        Grader::Model {
+            model_id,
+            model_family,
+        } => match (&grader_family(model_id, model_family), agent_family) {
             (ModelFamily::Known(g), ModelFamily::Known(a)) if g == a => Independence::SelfGraded,
             (ModelFamily::Known(_), ModelFamily::Known(_)) => Independence::Independent,
             _ => Independence::Unknown,
