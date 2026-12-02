@@ -10,6 +10,7 @@ atomically pushes the two release commits plus the tag to ``origin/main``.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -20,7 +21,7 @@ import tempfile
 import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable
+from typing import Callable, NamedTuple
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -268,6 +269,192 @@ def require_pushed_changelog(root: Path, base: str) -> None:
         )
 
 
+# The frozen exploit registry gate. The owner's rule: a row reading `reopened`
+# blocks a release unless docs/corrections.jsonl holds an owner waiver naming
+# that row and this release; a row reading `no_power` holds the release open
+# until the row is repaired or retired, and no waiver lifts it; an outcome this
+# driver does not know, or a registry it cannot read, refuses.
+EXPLOIT_REGISTRY_SCHEMA = "sharpebench.exploit-registry.v1"
+EXPLOIT_REGISTRY_FILE = "exploit-registry.json"
+CORRECTIONS_CHECKER = "scripts/check-corrections-log.py"
+# `held` is live and refused. `retired` is the registry's documented exit for a
+# row (it stays listed with its reason); main does not emit it yet.
+EXPLOIT_OUTCOMES_THAT_PASS = frozenset({"held", "retired"})
+REGISTRY_UNREADABLE = "exploit_registry_unreadable"
+ROW_REOPENED = "exploit_row_reopened"
+ROW_NO_POWER = "exploit_row_no_power"
+ROW_UNKNOWN_STATE = "exploit_row_unknown_state"
+WAIVER_UNKNOWN_ROW = "exploit_waiver_unknown_row"
+CORRECTIONS_UNREADABLE = "corrections_log_unreadable"
+
+
+class GateRefusal(NamedTuple):
+    """One typed reason the exploit-registry gate refuses a release."""
+
+    code: str
+    detail: str
+    row: str | None = None
+
+    def __str__(self) -> str:
+        where = f" [{self.row}]" if self.row is not None else ""
+        return f"{self.code}{where}: {self.detail}"
+
+
+def read_exploit_registry(path: Path) -> tuple[dict[str, str], list[GateRefusal]]:
+    """Map row id to outcome, or refuse with ``exploit_registry_unreadable``."""
+
+    def unreadable(detail: str) -> tuple[dict[str, str], list[GateRefusal]]:
+        return {}, [GateRefusal(REGISTRY_UNREADABLE, f"{path}: {detail}")]
+
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return unreadable("missing")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        return unreadable(f"cannot be read as JSON ({error})")
+    if not isinstance(document, dict):
+        return unreadable("is not a JSON object")
+    if document.get("schema") != EXPLOIT_REGISTRY_SCHEMA:
+        return unreadable(
+            f"schema is {document.get('schema')!r}, expected {EXPLOIT_REGISTRY_SCHEMA!r}"
+        )
+    version = document.get("version")
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1:
+        return unreadable(f"version {version!r} is not a positive integer")
+    rows = document.get("rows")
+    if not isinstance(rows, list) or not rows:
+        return unreadable("has no rows; an empty registry guards nothing")
+    outcomes: dict[str, str] = {}
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            return unreadable(f"row {index} is not an object")
+        identifier, outcome = row.get("id"), row.get("outcome")
+        if not isinstance(identifier, str) or not identifier:
+            return unreadable(f"row {index} has no id")
+        if not isinstance(outcome, str) or not outcome:
+            return unreadable(f"row {identifier} has no outcome")
+        if identifier in outcomes:
+            return unreadable(f"row {identifier} is listed twice")
+        outcomes[identifier] = outcome
+    return outcomes, []
+
+
+def load_corrections_checker(root: Path):
+    spec = importlib.util.spec_from_file_location(
+        "sharpebench_check_corrections_log", root / CORRECTIONS_CHECKER
+    )
+    if spec is None or spec.loader is None:
+        raise ReleaseError(f"cannot load {CORRECTIONS_CHECKER}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def exploit_waivers(root: Path) -> tuple[list[dict], list[GateRefusal]]:
+    """The waivers in ``root``'s corrections log; an inconsistent log refuses."""
+    try:
+        checker = load_corrections_checker(root)
+        problems = checker.check(root)
+        if problems:
+            return [], [GateRefusal(CORRECTIONS_UNREADABLE, "; ".join(problems))]
+        return checker.waivers(root), []
+    except (OSError, ValueError, ReleaseError) as error:
+        return [], [GateRefusal(CORRECTIONS_UNREADABLE, str(error))]
+
+
+def exploit_gate_refusals(
+    outcomes: dict[str, str], waivers: list[dict], target: str
+) -> list[GateRefusal]:
+    """Apply the owner's rule to the registry outcomes for release ``target``."""
+    applicable = [w for w in waivers if w.get("release") == target]
+    waived = {w.get("row") for w in applicable}
+    refusals: list[GateRefusal] = []
+    for identifier, outcome in outcomes.items():
+        if outcome in EXPLOIT_OUTCOMES_THAT_PASS:
+            continue
+        if outcome == "reopened":
+            if identifier not in waived:
+                refusals.append(
+                    GateRefusal(
+                        ROW_REOPENED,
+                        f"reopened, and docs/corrections.jsonl holds no exploit_waiver "
+                        f"for this row and release {target}",
+                        identifier,
+                    )
+                )
+        elif outcome == "no_power":
+            refusals.append(
+                GateRefusal(
+                    ROW_NO_POWER,
+                    "the row cannot fail, so it proves nothing; the release stays open "
+                    "until the row is repaired or retired (a waiver does not lift it)",
+                    identifier,
+                )
+            )
+        else:
+            refusals.append(
+                GateRefusal(
+                    ROW_UNKNOWN_STATE, f"outcome {outcome!r} is not one this gate knows", identifier
+                )
+            )
+    for waiver in applicable:
+        if waiver.get("row") not in outcomes:
+            refusals.append(
+                GateRefusal(
+                    WAIVER_UNKNOWN_ROW,
+                    f"waiver {waiver.get('id')} names a row the registry does not list",
+                    str(waiver.get("row")),
+                )
+            )
+    return refusals
+
+
+def exploit_registry_refusals(root: Path, registry: Path, target: str) -> list[GateRefusal]:
+    outcomes, refusals = read_exploit_registry(registry)
+    waivers, log_refusals = exploit_waivers(root)
+    refusals.extend(log_refusals)
+    # An unreadable log yields no waivers, so every reopened row still refuses.
+    if outcomes:
+        refusals.extend(exploit_gate_refusals(outcomes, waivers, target))
+    return refusals
+
+
+def require_exploit_registry_clear(tree: Path, scratch: Path, target: str) -> None:
+    """Run the frozen exploit registry in ``tree`` and refuse on the owner's rule."""
+    registry = scratch / EXPLOIT_REGISTRY_FILE
+    produced = run(
+        tree,
+        "cargo",
+        "run",
+        "--locked",
+        "--quiet",
+        "-p",
+        "sharpebench-joint-gate",
+        "--bin",
+        "exploit-registry",
+        "--",
+        "--out",
+        str(registry),
+        check=False,
+    )
+    try:
+        refusals = exploit_registry_refusals(tree, registry, target)
+    finally:
+        registry.unlink(missing_ok=True)
+    if produced.returncode != 0:
+        detail = (produced.stderr or produced.stdout).strip()
+        refusals.insert(
+            0,
+            GateRefusal(
+                REGISTRY_UNREADABLE, f"exploit-registry exited {produced.returncode}: {detail}"
+            ),
+        )
+    if refusals:
+        raise ReleaseError(
+            "frozen exploit registry gate refused:\n" + "\n".join(str(r) for r in refusals)
+        )
+
+
 def prepare_changelog(root: Path, current: str, target: str) -> None:
     path = root / "CHANGELOG.md"
     text = path.read_text(encoding="utf-8")
@@ -509,6 +696,7 @@ def release(
         # Include creation in the cleanup boundary. `git worktree add` can leave a
         # directory, registration, or branch behind when checkout fails midway.
         run(root, "git", "worktree", "add", "--quiet", "-b", branch, str(tree), base)
+        require_exploit_registry_clear(tree, parent, target)
         head = cut_release(tree, bump, current, target, branch)
         git(tree, "tag", "-a", tag, "-m", f"SharpeBench {tag}")
         tag_created = True

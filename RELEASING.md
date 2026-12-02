@@ -153,6 +153,49 @@ reviewers, branch restrictions) to the publishing steps. Their names must match 
    always; the `crates` / `npm` jobs run if their `PUBLISH_*` variable is `true`.
    (Or run the workflow manually from the Actions tab via *workflow_dispatch*.)
 
+### The frozen exploit registry gate
+
+Before it cuts anything, the driver runs the frozen exploit registry in the
+release tree (`cargo run -p sharpebench-joint-gate --bin exploit-registry`) and
+reads the outcome of every row. `rehearse` and `execute` apply the same gate,
+so continuous integration exercises it on every pull request. The rule is the
+owner's:
+
+| Row outcome | Release |
+|---|---|
+| `held` | proceeds |
+| `retired` | proceeds; the row stays listed with its reason (no row is retired yet) |
+| `reopened` | refused with `exploit_row_reopened`, unless `docs/corrections.jsonl` holds an `exploit_waiver` naming that row and this release version |
+| `no_power` | refused with `exploit_row_no_power`: the row cannot fail, so the release stays open until the row is repaired or retired; no waiver lifts it |
+| anything else | refused with `exploit_row_unknown_state` |
+
+The gate fails closed. A binary that fails, or a file that is missing, is not
+JSON, names another schema, has no rows or lists a row twice, refuses with
+`exploit_registry_unreadable`. A corrections log that fails
+`scripts/check-corrections-log.py` refuses with `corrections_log_unreadable`
+and waives nothing. A waiver for this release that names a row the registry
+does not list refuses with `exploit_waiver_unknown_row`.
+
+A waiver is one line in `docs/corrections.jsonl`:
+
+```json
+{"id": "W-0001", "kind": "exploit_waiver", "date": "2026-12-01", "row": "pyramiding", "release": "0.30.0", "owner": "Tiberiu Toca", "reason": "Why this release may ship with the row reopened.", "sources": ["CHANGELOG.md"]}
+```
+
+It covers one row for one release; the next release needs a new line.
+`owner` must be the owner named in [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md).
+The repository has no signing identity for people, so that field is a claim,
+not a signature: what makes it the owner's is that the line reaches `main`
+through a reviewed pull request. [`docs/CORRECTIONS.md`](docs/CORRECTIONS.md)
+states the format and this limit.
+
+A waiver lets the driver proceed. It does not change continuous integration:
+`crates/sharpebench-joint-gate/tests/exploit_registry.rs` still requires every
+row to be held, and a red CI run blocks publishing, so shipping with a reopened
+row also needs that test changed in the same reviewed pull request. The
+`verify-tag` job in `release.yml` does not rerun the registry; the gate runs
+before the tag exists.
+
 The driver delegates the workspace bump and replacement rules to `cargo-release`
 (config in [`release.toml`](release.toml)); publishing remains tokenless in CI after
 the tag is pushed.

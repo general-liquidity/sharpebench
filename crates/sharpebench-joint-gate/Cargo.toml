@@ -12,6 +12,12 @@ publish = false
 name = "joint-gate-study"
 path = "src/bin/joint_gate_study.rs"
 
+# Read by scripts/release.py, which refuses a release on a reopened row without
+# an owner waiver, on a no_power row, and on an outcome it does not know.
+[[bin]]
+name = "exploit-registry"
+path = "src/bin/exploit_registry.rs"
+
 [[bin]]
 name = "power-ladder"
 path = "src/bin/power_ladder.rs"

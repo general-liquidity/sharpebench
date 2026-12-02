@@ -324,5 +324,214 @@ class ArenaClockRaceTests(unittest.TestCase):
         self.assertFalse([p for p in scope if p in ("arena/*", "arena/**", "arena/**/*")])
 
 
+_GATE_CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n- core: a fix.\n"
+_GATE_TARGET = "0.2.0"
+_GATE_ROWS = ("constant-track", "pyramiding", "hindsight-oracle")
+
+
+def _correction() -> dict:
+    return {
+        "id": "C-0001",
+        "date": "2026-01-01",
+        "failed_assumption": "An assumption.",
+        "found_by": "A test.",
+        "what_changed": "A fix.",
+        "affected_versions": "0.0.1",
+        "fixed_in": "0.1.0",
+        "earlier_scores_comparable": "no",
+        "comparability_note": "Rescore first.",
+        "sources": ["CHANGELOG.md"],
+    }
+
+
+def _waiver(**overrides: object) -> dict:
+    entry = {
+        "id": "W-0001",
+        "kind": "exploit_waiver",
+        "date": "2026-01-02",
+        "row": "pyramiding",
+        "release": _GATE_TARGET,
+        "owner": "Tiberiu Toca",
+        "reason": "A stated reason.",
+        "sources": ["CHANGELOG.md"],
+    }
+    entry.update(overrides)
+    return entry
+
+
+class ExploitRegistryGateTests(unittest.TestCase):
+    """The owner's rule over the frozen exploit registry, on synthetic trees."""
+
+    def tree(self, waivers: list[dict] = ()) -> Path:
+        directory = tempfile.TemporaryDirectory(prefix="sharpebench-gate-test-")
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        (root / "docs").mkdir()
+        (root / "scripts").mkdir()
+        shutil.copyfile(
+            release.ROOT / release.CORRECTIONS_CHECKER, root / release.CORRECTIONS_CHECKER
+        )
+        (root / "CHANGELOG.md").write_text(_GATE_CHANGELOG, encoding="utf-8")
+        log = [_correction(), *waivers]
+        (root / "docs/corrections.jsonl").write_text(
+            "".join(json.dumps(entry) + "\n" for entry in log), encoding="utf-8"
+        )
+        return root
+
+    def registry(self, root: Path, outcomes: dict[str, str] | None = None, **document) -> Path:
+        rows = outcomes if outcomes is not None else {row: "held" for row in _GATE_ROWS}
+        payload = {
+            "schema": release.EXPLOIT_REGISTRY_SCHEMA,
+            "version": 1,
+            "rows": [
+                {"id": row, "canary": False, "outcome": outcome, "detail": ""}
+                for row, outcome in rows.items()
+            ],
+        }
+        payload.update(document)
+        path = root / release.EXPLOIT_REGISTRY_FILE
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    def refusals(
+        self, outcomes: dict[str, str] | None = None, waivers: list[dict] = (), **document
+    ) -> list:
+        root = self.tree(waivers)
+        path = self.registry(root, outcomes, **document)
+        return release.exploit_registry_refusals(root, path, _GATE_TARGET)
+
+    def codes(self, refusals: list) -> list[tuple[str, str | None]]:
+        return [(refusal.code, refusal.row) for refusal in refusals]
+
+    @staticmethod
+    def with_outcome(row: str, outcome: str) -> dict[str, str]:
+        rows = {name: "held" for name in _GATE_ROWS}
+        rows[row] = outcome
+        return rows
+
+    def test_every_row_held_passes(self) -> None:
+        self.assertEqual(self.refusals(), [])
+
+    def test_a_reopened_row_without_a_waiver_refuses(self) -> None:
+        refusals = self.refusals(self.with_outcome("pyramiding", "reopened"))
+        self.assertEqual(self.codes(refusals), [(release.ROW_REOPENED, "pyramiding")])
+
+    def test_a_reopened_row_with_an_owner_waiver_for_this_release_passes(self) -> None:
+        refusals = self.refusals(self.with_outcome("pyramiding", "reopened"), [_waiver()])
+        self.assertEqual(refusals, [])
+
+    def test_a_waiver_covers_only_the_release_and_row_it_names(self) -> None:
+        other_release = self.refusals(
+            self.with_outcome("pyramiding", "reopened"), [_waiver(release="0.3.0")]
+        )
+        self.assertEqual(self.codes(other_release), [(release.ROW_REOPENED, "pyramiding")])
+        other_row = self.refusals(
+            self.with_outcome("constant-track", "reopened"), [_waiver()]
+        )
+        self.assertEqual(self.codes(other_row), [(release.ROW_REOPENED, "constant-track")])
+
+    def test_a_waiver_not_signed_by_the_owner_refuses_the_log_and_waives_nothing(self) -> None:
+        refusals = self.refusals(
+            self.with_outcome("pyramiding", "reopened"), [_waiver(owner="Someone Else")]
+        )
+        self.assertEqual(
+            self.codes(refusals),
+            [(release.CORRECTIONS_UNREADABLE, None), (release.ROW_REOPENED, "pyramiding")],
+        )
+
+    def test_a_no_power_row_holds_the_release_open_even_with_a_waiver(self) -> None:
+        for waivers in ([], [_waiver()]):
+            refusals = self.refusals(self.with_outcome("pyramiding", "no_power"), waivers)
+            self.assertEqual(self.codes(refusals), [(release.ROW_NO_POWER, "pyramiding")])
+            self.assertIn("open until the row is repaired or retired", refusals[0].detail)
+
+    def test_an_unknown_state_refuses(self) -> None:
+        for outcome in ("passed", "HELD", "skipped"):
+            refusals = self.refusals(self.with_outcome("constant-track", outcome))
+            self.assertEqual(
+                self.codes(refusals), [(release.ROW_UNKNOWN_STATE, "constant-track")]
+            )
+
+    def test_a_retired_row_passes(self) -> None:
+        self.assertEqual(self.refusals(self.with_outcome("pyramiding", "retired")), [])
+
+    def test_a_missing_registry_file_refuses(self) -> None:
+        root = self.tree()
+        refusals = release.exploit_registry_refusals(
+            root, root / release.EXPLOIT_REGISTRY_FILE, _GATE_TARGET
+        )
+        self.assertEqual(self.codes(refusals), [(release.REGISTRY_UNREADABLE, None)])
+        self.assertIn("missing", refusals[0].detail)
+
+    def test_an_unreadable_registry_refuses(self) -> None:
+        root = self.tree()
+        path = root / release.EXPLOIT_REGISTRY_FILE
+        path.write_text("{not json", encoding="utf-8")
+        self.assertEqual(
+            self.codes(release.exploit_registry_refusals(root, path, _GATE_TARGET)),
+            [(release.REGISTRY_UNREADABLE, None)],
+        )
+        for document in (
+            {"schema": "sharpebench.exploit-registry.v0"},
+            {"version": 0},
+            {"version": True},
+            {"rows": []},
+            {"rows": [{"id": "pyramiding"}]},
+            {"rows": [{"id": "pyramiding", "outcome": "held"}] * 2},
+        ):
+            with self.subTest(document=document):
+                self.assertEqual(
+                    self.codes(self.refusals(**document)), [(release.REGISTRY_UNREADABLE, None)]
+                )
+
+    def test_a_waiver_for_a_row_the_registry_does_not_list_refuses(self) -> None:
+        refusals = self.refusals(waivers=[_waiver(row="no-such-row")])
+        self.assertEqual(self.codes(refusals), [(release.WAIVER_UNKNOWN_ROW, "no-such-row")])
+
+    def test_the_driver_refuses_when_the_registry_binary_fails(self) -> None:
+        root = self.tree()
+        original = release.run
+
+        def failing(*args, **kwargs):
+            return release.subprocess.CompletedProcess(args, 101, "", "could not compile")
+
+        release.run = failing
+        self.addCleanup(setattr, release, "run", original)
+        with self.assertRaises(release.ReleaseError) as raised:
+            release.require_exploit_registry_clear(root, root, _GATE_TARGET)
+        message = str(raised.exception)
+        self.assertIn("exploit_registry_unreadable: exploit-registry exited 101", message)
+        self.assertIn("missing", message)
+
+    def test_the_driver_reads_what_the_binary_wrote_and_removes_it(self) -> None:
+        root = self.tree()
+        original = release.run
+
+        def writes(outcomes: dict[str, str]):
+            def fake(*args, **kwargs):
+                self.registry(root, outcomes)
+                return release.subprocess.CompletedProcess(args, 0, "", "")
+
+            return fake
+
+        self.addCleanup(setattr, release, "run", original)
+        release.run = writes({row: "held" for row in _GATE_ROWS})
+        release.require_exploit_registry_clear(root, root, _GATE_TARGET)
+        self.assertFalse((root / release.EXPLOIT_REGISTRY_FILE).exists())
+
+        release.run = writes(self.with_outcome("hindsight-oracle", "reopened"))
+        with self.assertRaisesRegex(release.ReleaseError, r"exploit_row_reopened \[hindsight-oracle\]"):
+            release.require_exploit_registry_clear(root, root, _GATE_TARGET)
+        self.assertFalse((root / release.EXPLOIT_REGISTRY_FILE).exists())
+
+    def test_the_release_driver_runs_the_gate_before_it_cuts(self) -> None:
+        source = (release.ROOT / "scripts/release.py").read_text(encoding="utf-8")
+        body = source[source.index("def release("):]
+        self.assertLess(
+            body.index("require_exploit_registry_clear(tree, parent, target)"),
+            body.index("cut_release(tree"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
