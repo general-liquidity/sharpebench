@@ -49,17 +49,28 @@ pub enum BurnSource {
     ContextScan,
 }
 
+/// What was found where it must not be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BurnMarker {
+    /// The case's canary token.
+    CanaryToken,
+    /// The sealed case's identifier.
+    CaseId,
+}
+
 /// The evidence that a case is burned. The token itself is not stored: a sealed
 /// case's token is private, and the record is published.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BurnEvidence {
     pub source: BurnSource,
+    pub marker: BurnMarker,
     /// The canary's public id, safe to publish.
     pub canary_id: String,
-    /// Where the token was found: a run and output label, or `path:line`.
+    /// Where the marker was found: a run and output label, or `path:line`.
     pub location: String,
-    /// SHA-256 of the text the token was found in, so the finding can be checked
+    /// SHA-256 of the text the marker was found in, so the finding can be checked
     /// by anyone who holds that text.
     pub text_sha256: String,
 }
@@ -96,20 +107,64 @@ impl RetirementCause {
         location: &str,
         text: &str,
     ) -> Result<Self, RetirementRefusal> {
-        if location.trim().is_empty() {
-            return Err(RetirementRefusal::EmptyField("location"));
-        }
         if !detect_leak(text, canary) {
             return Err(RetirementRefusal::CanaryNotFound {
                 canary_id: canary.id.clone(),
             });
         }
+        Self::burn(
+            canary,
+            BurnMarker::CanaryToken,
+            source,
+            location,
+            text.as_bytes(),
+        )
+    }
+
+    /// A marker was found in raw bytes, for example a binary fine-tuning file.
+    /// Refused unless `bytes` contain the canary token (for
+    /// [`BurnMarker::CanaryToken`]) or `case_id` (for [`BurnMarker::CaseId`]).
+    pub fn burned_in_bytes(
+        canary: &Canary,
+        case_id: &str,
+        marker: BurnMarker,
+        source: BurnSource,
+        location: &str,
+        bytes: &[u8],
+    ) -> Result<Self, RetirementRefusal> {
+        let needle = match marker {
+            BurnMarker::CanaryToken => canary.token.as_bytes(),
+            BurnMarker::CaseId => {
+                non_empty(case_id, "case_id")?;
+                case_id.as_bytes()
+            }
+        };
+        if find_bytes(bytes, needle).is_none() {
+            return Err(match marker {
+                BurnMarker::CanaryToken => RetirementRefusal::CanaryNotFound {
+                    canary_id: canary.id.clone(),
+                },
+                BurnMarker::CaseId => RetirementRefusal::CaseIdNotFound(case_id.to_owned()),
+            });
+        }
+        Self::burn(canary, marker, source, location, bytes)
+    }
+
+    fn burn(
+        canary: &Canary,
+        marker: BurnMarker,
+        source: BurnSource,
+        location: &str,
+        bytes: &[u8],
+    ) -> Result<Self, RetirementRefusal> {
+        non_empty(location, "location")?;
         Ok(RetirementCause::Burned {
             evidence: BurnEvidence {
                 source,
+                marker,
                 canary_id: canary.id.clone(),
                 location: location.to_owned(),
-                text_sha256: content_digest(text.as_bytes()),
+                text_sha256: content_digest(bytes),
             },
         })
     }
@@ -188,6 +243,8 @@ pub enum RetirementRefusal {
     EmptyField(&'static str),
     /// The canary's token is not in the text offered as evidence.
     CanaryNotFound { canary_id: String },
+    /// The case id is not in the bytes offered as evidence.
+    CaseIdNotFound(String),
     /// A saturation claim over no candidates.
     EmptyCandidateSet,
     /// A candidate with an empty id.
@@ -239,6 +296,7 @@ impl fmt::Display for RetirementRefusal {
             Self::CanaryNotFound { canary_id } => {
                 write!(f, "the token of canary {canary_id} is not in the evidence")
             }
+            Self::CaseIdNotFound(id) => write!(f, "case id {id} is not in the evidence"),
             Self::EmptyCandidateSet => write!(f, "a saturation claim needs candidates"),
             Self::EmptyCandidateId(id) => write!(f, "candidate id {id:?} is empty"),
             Self::UnknownOutcome(ids) => write!(f, "unknown outcome for {ids:?}"),
@@ -288,6 +346,14 @@ fn non_empty(value: &str, name: &'static str) -> Result<(), RetirementRefusal> {
     } else {
         Ok(())
     }
+}
+
+/// The first offset of `needle` in `haystack`. An empty needle is never found.
+pub(crate) fn find_bytes(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    if needle.is_empty() || needle.len() > haystack.len() {
+        return None;
+    }
+    haystack.windows(needle.len()).position(|w| w == needle)
 }
 
 fn correction_id_ok(id: &str) -> bool {
@@ -391,7 +457,11 @@ impl RetirementRecord {
                     self.case_id
                 ),
                 format!(
-                    "Canary {} found by {} at {} (text sha256 {}).",
+                    "{} of canary {} found by {} at {} (text sha256 {}).",
+                    match evidence.marker {
+                        BurnMarker::CanaryToken => "Token",
+                        BurnMarker::CaseId => "Case id",
+                    },
                     evidence.canary_id,
                     match evidence.source {
                         BurnSource::ModelOutput => "a model-output check",
