@@ -13,7 +13,9 @@
 //! the e-BH procedure, which the arena's forward evidence ledger uses, are in
 //! [`forward_eprocess`]. Paired binary comparisons (the exact McNemar tail,
 //! the Tango score test for non-inferiority and a strict Holm step-down) are
-//! in [`paired_binary`].
+//! in [`paired_binary`]. Two report-only contamination checks on case-level
+//! scores, the public-versus-sealed gap across a candidate's versions and the
+//! fresh-case check, are in [`suite_contamination`].
 //!
 //! Design invariants carried over verbatim from the original modules:
 //! - **Pure.** No I/O, no system clock, no ambient randomness. Any randomness
@@ -76,6 +78,7 @@ pub mod serial_correlation;
 pub mod significance;
 pub mod stats;
 pub mod stylized_facts;
+pub mod suite_contamination;
 pub mod tail_risk;
 pub mod validation;
 
