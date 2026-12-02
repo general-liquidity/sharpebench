@@ -1,0 +1,36 @@
+name: Leak scan
+
+# Searches the repository's own prompt, example and context inputs for every
+# published canary, the repository-wide one and each case's own, once a month
+# and on demand. The same script runs locally: bash scripts/leak-scan.sh.
+# It reads the checkout only and calls no external service. A hit fails the
+# run, which GitHub reports to the repository's watchers.
+
+on:
+  schedule:
+    - cron: "41 3 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leak-scan
+  cancel-in-progress: false
+
+jobs:
+  leak-scan:
+    name: canary leak scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install Rust (matching rust-toolchain.toml)
+        uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
+        with:
+          toolchain: "1.96.0"
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - name: Scan the repository's own agent inputs for every published canary
+        run: bash scripts/leak-scan.sh
