@@ -18,6 +18,10 @@ path = "src/bin/joint_gate_study.rs"
 name = "exploit-registry"
 path = "src/bin/exploit_registry.rs"
 
+[[bin]]
+name = "power-ladder"
+path = "src/bin/power_ladder.rs"
+
 [dependencies]
 sharpebench-core = { path = "../sharpebench-core", version = "0.29.1" }
 sharpebench-harness = { path = "../sharpebench-harness", version = "0.29.1" }
