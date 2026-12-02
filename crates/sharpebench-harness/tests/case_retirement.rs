@@ -439,3 +439,17 @@ fn a_burn_in_raw_bytes_checks_the_marker_it_claims() {
         })
     );
 }
+
+#[test]
+fn a_case_retired_in_an_earlier_version_cannot_return_as_a_replacement() {
+    let earlier =
+        RetirementRecord::new("old", "v0", "v1", "fresh", "C-0003", saturated_cause()).unwrap();
+    let later = RetirementRecord::new("b", "v1", "v2", "old", "C-0004", saturated_cause()).unwrap();
+    assert_eq!(
+        RetirementLedger::new(vec![earlier, later]),
+        Err(RetirementRefusal::ReplacementRetired {
+            case_id: "b".into(),
+            replacement: "old".into()
+        })
+    );
+}
