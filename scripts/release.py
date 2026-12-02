@@ -2,9 +2,9 @@
 """Cut a SharpeBench release from an isolated, freshly fetched Git worktree.
 
 The operator's checkout is not the release tree.  ``rehearse`` runs the exact
-changelog -> cargo-release -> clean provenance-rebind sequence on a temporary
-branch and deletes it; ``execute`` additionally creates the annotated tag and
-atomically pushes the two release commits plus the tag to ``origin/main``.
+changelog (with the changelog.d fragments folded in) -> cargo-release -> clean
+provenance-rebind sequence on a temporary branch and deletes it; ``execute``
+additionally creates the annotated tag and atomically pushes the two release commits plus the tag to ``origin/main``.
 """
 
 from __future__ import annotations
@@ -254,6 +254,46 @@ def unreleased_entries(text: str) -> list[str]:
     ]
 
 
+def load_fragments_module():
+    """The changelog fragment parser that ships beside this driver."""
+    spec = importlib.util.spec_from_file_location(
+        "sharpebench_changelog_fragments", Path(__file__).with_name("changelog_fragments.py")
+    )
+    if spec is None or spec.loader is None:
+        raise ReleaseError("cannot load scripts/changelog_fragments.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _canonical_text(data: bytes) -> bytes:
+    return data.replace(b"\r\n", b"\n")
+
+
+def local_fragments(root: Path) -> dict[str, bytes]:
+    """Changelog fragment files in the working checkout, by file name."""
+    module = load_fragments_module()
+    return {
+        path.name: _canonical_text(path.read_bytes())
+        for path in module.fragment_paths(root)
+    }
+
+
+def base_fragments(root: Path, base: str) -> dict[str, bytes]:
+    """Changelog fragment files committed at ``base``, by file name."""
+    module = load_fragments_module()
+    listed = run(
+        root, "git", "ls-tree", "--name-only", f"{base}:{module.DIRECTORY}", check=False
+    )
+    if listed.returncode != 0:
+        return {}
+    return {
+        name: _canonical_text(git_bytes(root, f"{base}:{module.DIRECTORY}/{name}"))
+        for name in listed.stdout.splitlines()
+        if name and name != module.README
+    }
+
+
 def require_pushed_changelog(root: Path, base: str) -> None:
     local = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     based = git_bytes(root, f"{base}:CHANGELOG.md").decode("utf-8")
@@ -262,10 +302,16 @@ def require_pushed_changelog(root: Path, base: str) -> None:
             "the working checkout's CHANGELOG.md [Unreleased] entries differ from "
             f"the release base {base}; commit and push the notes before cutting"
         )
-    if not unreleased_entries(based):
+    fragments = base_fragments(root, base)
+    if local_fragments(root) != fragments:
         raise ReleaseError(
-            "CHANGELOG.md [Unreleased] is empty at the release base; record at least "
-            "one real entry before cutting"
+            "the working checkout's changelog.d fragments differ from the release "
+            f"base {base}; commit and push the notes before cutting"
+        )
+    if not unreleased_entries(based) and not fragments:
+        raise ReleaseError(
+            "CHANGELOG.md [Unreleased] is empty and changelog.d holds no fragment at "
+            "the release base; record at least one real entry before cutting"
         )
 
 
@@ -461,6 +507,15 @@ def prepare_changelog(root: Path, current: str, target: str) -> None:
     heading = "## [Unreleased]\n"
     if text.count(heading) != 1:
         raise ReleaseError("CHANGELOG.md must contain exactly one Unreleased heading")
+    # Fold changelog.d into [Unreleased] first, so the promotion below moves the
+    # fragments with the entries already there, and the same commit deletes them.
+    module = load_fragments_module()
+    try:
+        fragments = module.read_fragments(root)
+        text = module.assemble(text, fragments)
+    except module.FragmentError as error:
+        raise ReleaseError(f"changelog fragment refused: {error}") from error
+    fragment_files = [f"{module.DIRECTORY}/{name}" for name, _, _ in fragments]
     if not unreleased_entries(text):
         raise ReleaseError("CHANGELOG.md [Unreleased] contains no release entries")
     compare = (
@@ -486,7 +541,17 @@ def prepare_changelog(root: Path, current: str, target: str) -> None:
     text = text[:index] + release_link + text[index:]
     path.write_text(text, encoding="utf-8", newline="\n")
     git(root, "add", "--", "CHANGELOG.md")
-    git(root, "commit", "-m", f"docs(changelog): prepare v{target}", "--", "CHANGELOG.md")
+    if fragment_files:
+        git(root, "rm", "--quiet", "--", *fragment_files)
+    git(
+        root,
+        "commit",
+        "-m",
+        f"docs(changelog): prepare v{target}",
+        "--",
+        "CHANGELOG.md",
+        *fragment_files,
+    )
 
 
 def safe_to_delete(path: Path, parent: Path) -> bool:
