@@ -11,6 +11,7 @@ pub mod artifact_scan;
 pub mod artifact_tar;
 pub mod case_families;
 pub mod case_retirement;
+pub mod case_review;
 pub mod checkpoint;
 pub mod contamination_probe;
 pub mod context_scan;
