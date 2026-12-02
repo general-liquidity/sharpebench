@@ -40,6 +40,35 @@ continuous integration.
    ([governance](GOVERNANCE.md)).
 5. Scores from different sides of a `no` entry are never placed in one table.
 
+## Exploit waivers
+
+The release driver refuses a release while a row of the frozen exploit
+registry reads `reopened` ([releasing](../RELEASING.md)). The owner can let
+one release ship anyway with a waiver, an entry of its own kind in the same
+file:
+
+| Field | Meaning |
+|---|---|
+| `id` | `W-` and four digits, ascending among waivers, never reused |
+| `kind` | `exploit_waiver` |
+| `date` | The date the waiver was written (`YYYY-MM-DD`) |
+| `row` | The registry row id, as `exploit-registry` writes it (for example `pyramiding`) |
+| `release` | The one version the waiver covers (for example `0.30.0`) |
+| `owner` | The owner named in [`GOVERNANCE.md`](GOVERNANCE.md) |
+| `reason` | Why the release may ship with the row reopened |
+| `sources` | Repository paths that hold the evidence. Each must exist |
+
+A waiver takes no correction field, and a correction takes no waiver field. A
+waiver never lifts a `no_power` row: a row that cannot fail holds the release
+open until it is repaired or retired.
+
+Stated limit: the repository has no signing identity for people. Commits are
+not signed with a key the checker could verify, and the Ed25519 keys in the
+governance section sign boards, not log entries. "Owner-signed" therefore
+means an `owner` field equal to the owner named in `GOVERNANCE.md`, on a line
+that reaches `main` through a reviewed pull request. The checker can tell that
+the field names the owner; it cannot tell who wrote it.
+
 ## Coverage
 
 The log starts with two entries: the unit error fixed in 0.3.0 and the six
