@@ -31,7 +31,10 @@ pub mod public;
 pub mod registry;
 pub mod sealed;
 
-pub use canary::{detect_leak, embed_canary, make_canary, verify_canary, Canary};
+pub use canary::{
+    case_canary, detect_leak, embed_canary, make_canary, marker_line, repository_canary,
+    verify_canary, Canary, CASE_CANARY_DOMAIN, REPOSITORY_CANARY_SEED,
+};
 pub use framing::{framed_preimage, FRAMING_VERSION};
 pub use public::{
     publish_public_chain, sign_chain_receipt_public, sign_result_public, verify_chain_public,
