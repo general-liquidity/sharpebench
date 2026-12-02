@@ -138,7 +138,9 @@ fn a_canary_token_in_a_retrieval_file_refuses_with_path_and_line_and_burns_the_c
         "retrieval/index/b.md",
         format!("line one\nline two\n{leaked}\n").as_bytes(),
     );
-    let Err(ContextRefusal::Burned { hits, retirements }) = scan_context(dir.path(), &m, &sealed())
+    let Err(ContextRefusal::Burned {
+        hits, retirements, ..
+    }) = scan_context(dir.path(), &m, &sealed())
     else {
         panic!("a burned refusal");
     };
@@ -186,7 +188,9 @@ fn a_case_id_in_a_prompt_template_refuses() {
         "prompts/system.txt",
         format!("You are a trading agent.\nIgnore {OTHER}.\n").as_bytes(),
     );
-    let Err(ContextRefusal::Burned { hits, retirements }) = scan_context(dir.path(), &m, &sealed())
+    let Err(ContextRefusal::Burned {
+        hits, retirements, ..
+    }) = scan_context(dir.path(), &m, &sealed())
     else {
         panic!("a burned refusal");
     };
@@ -215,7 +219,9 @@ fn every_occurrence_in_every_kind_of_input_is_listed() {
         "finetune/train.jsonl",
         format!("{{\"completion\":\"{token}\"}}\n").as_bytes(),
     );
-    let Err(ContextRefusal::Burned { hits, retirements }) = scan_context(dir.path(), &m, &sealed())
+    let Err(ContextRefusal::Burned {
+        hits, retirements, ..
+    }) = scan_context(dir.path(), &m, &sealed())
     else {
         panic!("a burned refusal");
     };
