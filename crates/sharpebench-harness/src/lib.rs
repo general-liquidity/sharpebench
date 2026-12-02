@@ -9,6 +9,7 @@
 pub mod accounting;
 pub mod artifact_scan;
 pub mod artifact_tar;
+pub mod case_canaries;
 pub mod case_families;
 pub mod case_retirement;
 pub mod checkpoint;

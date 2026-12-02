@@ -17,6 +17,16 @@
 //! canary, a case id too short to search for, a declared path that is missing,
 //! unreadable, a symbolic link or holds no file.
 //!
+//! Every scan also searches for the public canaries
+//! ([`PublicCanaries`]): always the repository-wide one, and each case's own
+//! when the case-canary register is supplied
+//! ([`scan_context_with_public`]). A public canary in the context means a
+//! published fixture, window or dataset was copied into it. Such a hit refuses
+//! the run with [`ContextRefusal::PublicCanary`], naming the case when the
+//! marker is a case's own; it burns no sealed case. When sealed markers are
+//! found as well, the [`ContextRefusal::Burned`] refusal carries the public
+//! hits beside them.
+//!
 //! # What the scan does not see
 //!
 //! It is an exact byte-substring search ([`SCAN_METHOD`]). A token that was
@@ -37,6 +47,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sharpebench_attest::Canary;
 
+use crate::case_canaries::PublicCanaries;
 use crate::case_retirement::{BurnMarker, BurnSource, RetirementCause};
 
 /// Schema of a [`ContextManifest`].
@@ -107,12 +118,29 @@ pub struct ContextHit {
     pub kind: ContextKind,
 }
 
+/// One occurrence of a public canary token in a declared input.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub struct PublicHit {
+    pub path: String,
+    /// 1-based line of the occurrence.
+    pub line: usize,
+    /// [`REPOSITORY_SCOPE`](crate::case_canaries::REPOSITORY_SCOPE), or the
+    /// id of the case whose own canary was found.
+    pub scope: String,
+    /// The canary's public id; the token is public too, but is not repeated.
+    pub canary_id: String,
+    pub kind: ContextKind,
+}
+
 /// A clean scan: what was scanned and how.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ContextClear {
     pub schema_version: &'static str,
     pub method: &'static str,
+    /// Sealed cases searched for; zero in a public-only scan.
     pub cases_checked: usize,
+    /// Public canaries searched for, the repository-wide one included.
+    pub public_markers_checked: usize,
     /// Files scanned per declared input, in manifest order.
     pub files_per_input: Vec<(String, usize)>,
     pub files_scanned: usize,
@@ -122,11 +150,17 @@ pub struct ContextClear {
 /// Why a gated run may not start.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ContextRefusal {
-    /// A sealed marker is in the context. Every hit, and one retirement cause
-    /// per burned case.
+    /// A sealed marker is in the context. Every hit, one retirement cause per
+    /// burned case, and any public canary found in the same scan.
     Burned {
         hits: Vec<ContextHit>,
         retirements: BTreeMap<String, RetirementCause>,
+        public_hits: Vec<PublicHit>,
+    },
+    /// A public canary, repository-wide or a case's own, is in the context
+    /// and no sealed marker is.
+    PublicCanary {
+        hits: Vec<PublicHit>,
     },
     UnknownManifestSchema(String),
     UnknownSealedSchema(String),
@@ -152,7 +186,9 @@ pub enum ContextRefusal {
 impl fmt::Display for ContextRefusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Burned { hits, .. } => {
+            Self::Burned {
+                hits, public_hits, ..
+            } => {
                 write!(f, "sealed markers found in the context:")?;
                 for hit in hits {
                     write!(
@@ -161,7 +197,11 @@ impl fmt::Display for ContextRefusal {
                         hit.path, hit.line, hit.marker, hit.case_id
                     )?;
                 }
-                Ok(())
+                write_public(f, public_hits)
+            }
+            Self::PublicCanary { hits } => {
+                write!(f, "public canaries found in the context:")?;
+                write_public(f, hits)
             }
             Self::UnknownManifestSchema(s) => write!(f, "unknown context manifest schema {s:?}"),
             Self::UnknownSealedSchema(s) => write!(f, "unknown sealed cases schema {s:?}"),
@@ -184,6 +224,17 @@ impl fmt::Display for ContextRefusal {
     }
 }
 
+fn write_public(f: &mut fmt::Formatter<'_>, hits: &[PublicHit]) -> fmt::Result {
+    for hit in hits {
+        write!(
+            f,
+            " {}:{} (public canary {} of {})",
+            hit.path, hit.line, hit.canary_id, hit.scope
+        )?;
+    }
+    Ok(())
+}
+
 impl std::error::Error for ContextRefusal {}
 
 impl ContextRefusal {
@@ -191,6 +242,7 @@ impl ContextRefusal {
     pub fn code(&self) -> &'static str {
         match self {
             Self::Burned { .. } => "burned",
+            Self::PublicCanary { .. } => "public_canary",
             Self::UnknownManifestSchema(_) => "unknown_manifest_schema",
             Self::UnknownSealedSchema(_) => "unknown_sealed_schema",
             Self::EmptyManifest => "empty_manifest",
@@ -309,11 +361,32 @@ fn line_of(bytes: &[u8], offset: usize) -> usize {
 }
 
 /// Scan every input `manifest` declares, resolved against `base`, for the token
-/// and the identifier of every case in `sealed`.
+/// and the identifier of every case in `sealed`, and for the repository-wide
+/// canary.
 pub fn scan_context(
     base: &Path,
     manifest: &ContextManifest,
     sealed: &SealedCases,
+) -> Result<ContextClear, ContextRefusal> {
+    scan_context_with_public(
+        base,
+        manifest,
+        Some(sealed),
+        &PublicCanaries::repository_only(),
+    )
+}
+
+/// Scan every input `manifest` declares, resolved against `base`, for the
+/// token and the identifier of every case in `sealed`, when given, and for the
+/// token of every canary in `public`.
+///
+/// With no sealed cases the scan is public-only: it searches for the public
+/// tokens and nothing else, and its report says it checked no sealed case.
+pub fn scan_context_with_public(
+    base: &Path,
+    manifest: &ContextManifest,
+    sealed: Option<&SealedCases>,
+    public: &PublicCanaries,
 ) -> Result<ContextClear, ContextRefusal> {
     if manifest.schema_version != CONTEXT_MANIFEST_SCHEMA {
         return Err(ContextRefusal::UnknownManifestSchema(
@@ -323,9 +396,13 @@ pub fn scan_context(
     if manifest.inputs.is_empty() {
         return Err(ContextRefusal::EmptyManifest);
     }
-    check_sealed(sealed)?;
+    if let Some(sealed) = sealed {
+        check_sealed(sealed)?;
+    }
+    let sealed_cases: &[SealedCase] = sealed.map_or(&[], |s| &s.cases);
 
     let mut hits = Vec::new();
+    let mut public_hits = Vec::new();
     let mut retirements: BTreeMap<String, RetirementCause> = BTreeMap::new();
     let mut files_per_input = Vec::new();
     let mut files_scanned = 0;
@@ -346,7 +423,18 @@ pub fn scan_context(
             files_scanned += 1;
             bytes_scanned += bytes.len() as u64;
             let location = shown(base, &file);
-            for case in &sealed.cases {
+            for marker in public.markers() {
+                for offset in occurrences(&bytes, marker.canary.token.as_bytes()) {
+                    public_hits.push(PublicHit {
+                        path: location.clone(),
+                        line: line_of(&bytes, offset),
+                        scope: marker.scope.clone(),
+                        canary_id: marker.canary.id.clone(),
+                        kind: input.kind,
+                    });
+                }
+            }
+            for case in sealed_cases {
                 for (marker, needle) in [
                     (BurnMarker::CanaryToken, case.canary.token.as_bytes()),
                     (BurnMarker::CaseId, case.case_id.as_bytes()),
@@ -382,15 +470,25 @@ pub fn scan_context(
             }
         }
     }
+    public_hits.sort();
+    public_hits.dedup();
     if !hits.is_empty() {
         hits.sort();
         hits.dedup();
-        return Err(ContextRefusal::Burned { hits, retirements });
+        return Err(ContextRefusal::Burned {
+            hits,
+            retirements,
+            public_hits,
+        });
+    }
+    if !public_hits.is_empty() {
+        return Err(ContextRefusal::PublicCanary { hits: public_hits });
     }
     Ok(ContextClear {
         schema_version: CONTEXT_SCAN_SCHEMA,
         method: SCAN_METHOD,
-        cases_checked: sealed.cases.len(),
+        cases_checked: sealed_cases.len(),
+        public_markers_checked: public.markers().len(),
         files_per_input,
         files_scanned,
         bytes_scanned,
