@@ -27,6 +27,7 @@
   - [Contamination probes](contamination-probes.md)
   - [Contamination controls](contamination-controls.md)
   - [Case families: numeric discipline and hallucination resistance](case-families.md)
+  - [Escalation cases: the edges of an agent's authority](escalation-cases.md)
 - [Evidence contracts](evidence-contracts.md)
 - [Forward attestation](attestation.md)
   - [Held-out dataset seals](sealed-datasets.md)
